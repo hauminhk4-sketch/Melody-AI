@@ -1,0 +1,55 @@
+{
+  "name": "MelodyAI - Studio Tạo Nhạc AI",
+  "short_name": "MelodyAI",
+  "description": "Ứng dụng tạo nhạc AI chuyên nghiệp, tự động nhận diện BPM & Prompt, tinh chỉnh giọng hát và trình phát sóng âm 60fps.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090910",
+  "theme_color": "#090910",
+  "lang": "vi",
+  "categories": [
+    "music",
+    "entertainment",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tạo nhạc AI mới",
+      "short_name": "Tạo nhạc",
+      "url": "./index.html?tab=create",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Thư viện của tôi",
+      "short_name": "Thư viện",
+      "url": "./index.html?tab=library",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

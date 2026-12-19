@@ -1,2126 +1,1053 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#090910" />
+  <meta name="theme-color" content="#070614" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <title>MelodyAI - Studio Tạo Nhạc AI</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Music Official - Ứng Dụng Hoàn Chỉnh</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Be Vietnam Pro"', 'sans-serif'] },
+          animation: {
+            'spin-slow': 'spin 12s linear infinite',
+            'pulse-soft': 'pulseSoft 3.2s ease-in-out infinite',
+            'eq-1': 'eqBar 0.75s ease-in-out infinite alternate',
+            'eq-2': 'eqBar 0.55s ease-in-out infinite alternate 0.15s',
+            'eq-3': 'eqBar 0.9s ease-in-out infinite alternate 0.08s',
+            'pop-in': 'popIn 0.28s cubic-bezier(0.34,1.56,0.64,1) forwards',
+            'slide-up': 'slideUp 0.3s cubic-bezier(0.16,1,0.3,1) forwards',
+          },
+          keyframes: {
+            pulseSoft: { '0%,100%': { opacity: '0.55', transform: 'scale(1)' }, '50%': { opacity: '0.95', transform: 'scale(1.06)' } },
+            eqBar: { '0%': { height: '22%' }, '100%': { height: '100%' } },
+            popIn: { '0%': { opacity: '0', transform: 'scale(0.92)' }, '100%': { opacity: '1', transform: 'scale(1)' } },
+            slideUp: { '0%': { transform: 'translateY(100%)' }, '100%': { transform: 'translateY(0)' } }
+          }
+        }
+      }
+    }
+  </script>
   <style>
     :root {
-      --bg-primary: #090910;
-      --bg-secondary: #121320;
-      --bg-card: #181a2b;
-      --bg-elevated: #21243b;
-      --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-glow: rgba(139, 92, 246, 0.45);
-      --text-main: #f8fafc;
-      --text-sub: #94a3b8;
-      --text-muted: #64748b;
-      --accent-purple: #8b5cf6;
-      --accent-pink: #ec4899;
-      --accent-cyan: #06b6d4;
-      --accent-amber: #f59e0b;
-      --accent-emerald: #10b981;
-      --grad-primary: linear-gradient(135deg, #8b5cf6 0%, #ec4899 55%, #06b6d4 100%);
-      --grad-btn: linear-gradient(90deg, #8b5cf6 0%, #d946ef 50%, #06b6d4 100%);
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
     }
-
-    * {
-      box-sizing: border-box;
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
       margin: 0;
       padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-    }
-
-    html, body {
       width: 100%;
       height: 100%;
-      background-color: var(--bg-primary);
-      color: var(--text-main);
+      background: #04030c;
+      font-family: 'Be Vietnam Pro', sans-serif;
+      color: #f8fafc;
       overflow: hidden;
       overscroll-behavior: none;
     }
 
-    /* Full Edge-to-Edge Mobile Container */
-    #app-root {
+    /* Tràn viền tuyệt đối trên mọi điện thoại */
+    .app-shell {
       position: relative;
-      width: 100%;
+      width: 100vw;
       height: 100dvh;
-      max-width: 100%;
-      background: var(--bg-primary);
+      margin: 0 auto;
+      background: linear-gradient(180deg, #070614 0%, #0d0821 48%, #0f0a24 100%);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-    }
-
-    /* Screen Transitions */
-    .screen {
-      position: absolute;
-      inset: 0;
-      display: none;
-      flex-direction: column;
-      background: var(--bg-primary);
-      padding-top: var(--safe-top);
-      overflow-y: auto;
-      overflow-x: hidden;
-      scroll-behavior: smooth;
-    }
-
-    .screen.active {
-      display: flex;
-      animation: fadeSlideIn 0.22s ease-out;
-    }
-
-    @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .screen-scroll-pad {
-      padding-bottom: calc(148px + var(--safe-bottom));
-    }
-
-    .screen-scroll-pad-no-mini {
-      padding-bottom: calc(88px + var(--safe-bottom));
-    }
-
-    /* Sticky Top Header */
-    .top-bar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      background: rgba(9, 9, 16, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border-subtle);
-      gap: 10px;
-    }
-
-    .top-title {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.2px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-main);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 16px;
-      flex-shrink: 0;
-      transition: transform 0.12s, background 0.15s;
-    }
-
-    .icon-btn:active {
-      transform: scale(0.93);
-      background: var(--bg-elevated);
-    }
-
-    .credit-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(236, 72, 153, 0.18));
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fbbf24;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    /* Common Cards & Controls */
-    .section {
-      padding: 14px 16px 0;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 14px;
-    }
-
-    .btn-gradient {
-      width: 100%;
-      padding: 14px 18px;
-      border: none;
-      border-radius: 14px;
-      background: var(--grad-btn);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 8px 24px rgba(139, 92, 246, 0.35);
-      transition: transform 0.12s, opacity 0.15s;
-    }
-
-    .btn-gradient:active {
-      transform: scale(0.98);
-      opacity: 0.92;
-    }
-
-    .btn-secondary {
-      width: 100%;
-      padding: 12px 16px;
-      border: 1px solid var(--border-glow);
-      border-radius: 14px;
-      background: rgba(139, 92, 246, 0.12);
-      color: #e9d5ff;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .btn-secondary:active {
-      background: rgba(139, 92, 246, 0.22);
-    }
-
-    .input-box, .textarea-box {
-      width: 100%;
-      background: var(--bg-secondary);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 12px 14px;
-      color: var(--text-main);
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.18s;
-    }
-
-    .input-box:focus, .textarea-box:focus {
-      border-color: var(--accent-purple);
-    }
-
-    .textarea-box {
-      resize: none;
-      line-height: 1.45;
-    }
-
-    /* Chips */
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .chip {
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: var(--bg-secondary);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-sub);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      user-select: none;
-    }
-
-    .chip.selected {
-      background: rgba(139, 92, 246, 0.22);
-      border-color: var(--accent-purple);
-      color: #f3e8ff;
-      box-shadow: 0 0 12px rgba(139, 92, 246, 0.25);
-    }
-
-    /* Switch */
-    .switch {
-      position: relative;
-      width: 44px;
-      height: 24px;
-      background: var(--bg-elevated);
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.2s;
-      flex-shrink: 0;
-    }
-
-    .switch.on {
-      background: var(--accent-purple);
-    }
-
-    .switch::after {
-      content: "";
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 0.2s;
-    }
-
-    .switch.on::after {
-      transform: translateX(20px);
-    }
-
-    /* ================= SCREEN 01: LOGIN ================= */
-    #screen-login {
-      justify-content: center;
-      padding: calc(24px + var(--safe-top)) 22px calc(24px + var(--safe-bottom));
-      background: radial-gradient(circle at 50% 15%, rgba(139, 92, 246, 0.22), transparent 55%), var(--bg-primary);
-    }
-
-    .login-logo-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-bottom: 28px;
-      text-align: center;
-    }
-
-    .wave-bars-logo {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      height: 54px;
-      margin-bottom: 14px;
-    }
-
-    .wave-bars-logo span {
-      width: 6px;
-      border-radius: 999px;
-      background: var(--grad-primary);
-      animation: logoPulse 1.3s infinite ease-in-out;
-    }
-
-    .wave-bars-logo span:nth-child(1) { height: 20px; animation-delay: 0.0s; }
-    .wave-bars-logo span:nth-child(2) { height: 38px; animation-delay: 0.15s; }
-    .wave-bars-logo span:nth-child(3) { height: 52px; animation-delay: 0.3s; }
-    .wave-bars-logo span:nth-child(4) { height: 34px; animation-delay: 0.45s; }
-    .wave-bars-logo span:nth-child(5) { height: 48px; animation-delay: 0.6s; }
-    .wave-bars-logo span:nth-child(6) { height: 26px; animation-delay: 0.75s; }
-
-    @keyframes logoPulse {
-      0%, 100% { transform: scaleY(0.75); }
-      50% { transform: scaleY(1.12); }
-    }
-
-    .social-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .social-btn {
-      padding: 11px;
-      border-radius: 12px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-main);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    /* ================= SCREEN 02: HOME ================= */
-    .hero-banner {
-      border-radius: 18px;
-      padding: 18px;
-      background: linear-gradient(135deg, #2e1065 0%, #4c1d95 45%, #0e7490 100%);
-      border: 1px solid rgba(192, 132, 252, 0.35);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero-badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.15);
-      font-size: 11px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .h-scroll {
-      display: flex;
-      gap: 10px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      scrollbar-width: none;
-    }
-
-    .h-scroll::-webkit-scrollbar { display: none; }
-
-    .cat-card {
-      flex: 0 0 auto;
-      min-width: 106px;
-      padding: 12px;
-      border-radius: 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      cursor: pointer;
-      text-align: center;
-    }
-
-    .cat-card:active {
-      border-color: var(--accent-purple);
-      transform: scale(0.97);
-    }
-
-    .track-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px;
-      border-radius: 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 10px;
-    }
-
-    .track-cover {
-      width: 50px;
-      height: 50px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      flex-shrink: 0;
-      position: relative;
-    }
-
-    .track-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .track-title {
-      font-size: 14px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .track-meta {
-      font-size: 12px;
-      color: var(--text-sub);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
-    }
-
-    /* ================= SCREEN 03: CREATE ================= */
-    .mode-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      background: var(--bg-secondary);
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .mode-tab {
-      text-align: center;
-      padding: 7px 4px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-sub);
-      border-radius: 9px;
-      cursor: pointer;
-    }
-
-    .mode-tab.active {
-      background: var(--bg-elevated);
-      color: #fff;
-    }
-
-    .ai-detect-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(6, 182, 212, 0.08);
-      border: 1px solid rgba(6, 182, 212, 0.35);
-    }
-
-    .detect-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 9px;
-      border-radius: 8px;
-      background: rgba(139, 92, 246, 0.25);
-      border: 1px solid rgba(168, 85, 247, 0.5);
-      color: #e9d5ff;
-      font-size: 11.5px;
-      font-weight: 700;
-    }
-
-    /* ================= SCREEN 04: ADVANCED OPTIONS ================= */
-    .seg-control {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--bg-secondary);
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .seg-btn {
-      padding: 9px;
-      text-align: center;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-sub);
-      border-radius: 9px;
-      cursor: pointer;
-    }
-
-    .seg-btn.active {
-      background: var(--accent-purple);
-      color: #fff;
-    }
-
-    .slider-group {
-      margin-bottom: 16px;
-    }
-
-    .slider-header {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-
-    input[type="range"].suno-slider {
-      -webkit-appearance: none;
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      outline: none;
-    }
-
-    input[type="range"].suno-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 18px;
-      height: 24px;
-      border-radius: 6px;
-      background: var(--accent-pink);
-      box-shadow: 0 0 12px rgba(236, 72, 153, 0.7);
-      cursor: pointer;
-    }
-
-    /* ================= SCREEN 05: NOW PLAYING ================= */
-    .vinyl-stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 16px;
-    }
-
-    .vinyl-disc-wrap {
-      position: relative;
-      width: 210px;
-      height: 210px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #1e1b4b 0%, #090910 72%);
-      border: 3px solid rgba(139, 92, 246, 0.5);
-      box-shadow: 0 0 36px rgba(139, 92, 246, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 16px;
-    }
-
-    .vinyl-disc-wrap.spinning {
-      animation: spinVinyl 9s linear infinite;
-    }
-
-    @keyframes spinVinyl {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    .vinyl-center {
-      width: 74px;
-      height: 74px;
-      border-radius: 50%;
-      background: var(--grad-primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      border: 4px solid #090910;
-    }
-
-    #visualizer-canvas {
-      width: 100%;
-      height: 64px;
-      border-radius: 12px;
-      background: rgba(18, 19, 32, 0.7);
-    }
-
-    .player-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      margin: 18px 0 12px;
-    }
-
-    .play-main-btn {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      border: none;
-      background: var(--grad-btn);
-      color: #fff;
-      font-size: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 8px 25px rgba(236, 72, 153, 0.45);
-    }
-
-    /* ================= SCREEN 07: PROFILE ================= */
-    .profile-hero {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .avatar-circle {
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      background: var(--grad-primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 24px;
-      font-weight: 800;
-      flex-shrink: 0;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 14px;
-    }
-
-    .stat-box {
-      background: var(--bg-secondary);
-      border-radius: 12px;
-      padding: 10px;
-      text-align: center;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .setting-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 13px 0;
-      border-bottom: 1px solid var(--border-subtle);
-      gap: 10px;
-    }
-
-    .setting-row:last-child {
-      border-bottom: none;
-    }
-
-    /* ================= SCREEN 08: PRICING ================= */
-    .plan-card {
-      border-radius: 16px;
-      padding: 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      margin-bottom: 12px;
-      position: relative;
-    }
-
-    .plan-card.featured {
-      border-color: var(--accent-pink);
-      background: linear-gradient(145deg, rgba(139, 92, 246, 0.16), rgba(236, 72, 153, 0.12));
-    }
-
-    .topup-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin: 10px 0 14px;
-    }
-
-    .topup-item {
-      padding: 12px 6px;
-      border-radius: 12px;
-      background: var(--bg-secondary);
-      border: 1px solid var(--border-subtle);
-      text-align: center;
-      cursor: pointer;
-    }
-
-    .topup-item.selected {
-      border-color: var(--accent-amber);
-      background: rgba(245, 158, 11, 0.15);
-    }
-
-    /* ================= MINI PLAYER & BOTTOM NAV ================= */
-    #mini-player {
-      position: fixed;
-      left: 10px;
-      right: 10px;
-      bottom: calc(68px + var(--safe-bottom));
-      z-index: 40;
-      background: rgba(24, 26, 43, 0.96);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border-glow);
-      border-radius: 14px;
-      padding: 8px 12px;
-      display: none;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-    }
-
-    #mini-player.visible {
-      display: flex;
-    }
-
-    #bottom-nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 50;
-      background: rgba(9, 9, 16, 0.96);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-top: 1px solid var(--border-subtle);
-      display: none;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 8px 6px calc(8px + var(--safe-bottom));
-    }
-
-    #bottom-nav.visible {
-      display: grid;
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 4px 0;
-    }
-
-    .nav-item.active {
-      color: #c084fc;
-    }
-
-    .nav-icon {
-      font-size: 19px;
-      line-height: 1;
-    }
-
-    /* Generation Overlay Modal */
-    #gen-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: rgba(9, 9, 16, 0.92);
-      backdrop-filter: blur(12px);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-    }
-
-    #gen-overlay.active {
-      display: flex;
-    }
-
-    .progress-bar-bg {
-      width: 100%;
-      max-width: 280px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      overflow: hidden;
-      margin: 16px 0 10px;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--grad-btn);
-      transition: width 0.15s linear;
-    }
-
-    /* Toast Notification */
-    #toast {
-      position: fixed;
-      top: calc(16px + var(--safe-top));
-      left: 50%;
-      transform: translateX(-50%) translateY(-80px);
-      z-index: 200;
-      background: #1e293b;
-      border: 1px solid var(--accent-purple);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-      transition: transform 0.25s ease;
-      white-space: nowrap;
-      max-width: 92vw;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    #toast.show {
-      transform: translateX(-50%) translateY(0);
-    }
+      padding-left: var(--sal);
+      padding-right: var(--sar);
+    }
+
+    .safe-top { padding-top: calc(var(--sat) + 12px); }
+    .safe-bottom-nav { padding-bottom: var(--sab); height: calc(64px + var(--sab)); }
+    .safe-mini-offset { bottom: calc(74px + var(--sab)); }
+
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .glass-sheet {
+      background: linear-gradient(180deg, rgba(20,14,48,0.97) 0%, rgba(9,7,24,0.99) 100%);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border-top: 1px solid rgba(168,85,247,0.38);
+      box-shadow: 0 -16px 50px rgba(0,0,0,0.78);
+      padding-bottom: calc(var(--sab) + 16px);
+    }
+    .glass-mini {
+      background: linear-gradient(135deg, rgba(24,16,56,0.94) 0%, rgba(14,10,34,0.98) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(168,85,247,0.38);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+    }
+    .cta-neon {
+      background: linear-gradient(95deg, #9333ea 0%, #ec4899 100%);
+      box-shadow: 0 8px 24px -4px rgba(236,72,153,0.55), 0 0 18px rgba(147,51,234,0.4);
+      transition: transform 0.16s ease;
+    }
+    .cta-neon:active { transform: scale(0.96); }
+    .spin-paused { animation-play-state: paused !important; }
+    .pin-box { background: rgba(10,10,26,0.75); border: 1.5px solid rgba(255,255,255,0.16); caret-color: #06b6d4; transition: all 0.2s ease; }
+    .pin-box:focus { outline: none; border-color: #a855f7; box-shadow: 0 0 0 3px rgba(168,85,247,0.25); }
+    .pin-box-error { border-color: #f43f5e !important; box-shadow: 0 0 0 3px rgba(244,63,94,0.25) !important; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    .animate-shake { animation: shake 0.35s both; }
+    .seek-range { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 9999px; background: rgba(255,255,255,0.15); outline: none; cursor: pointer; }
+    .seek-range::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #fff; border: 2.5px solid #ec4899; box-shadow: 0 0 12px rgba(236,72,153,0.9); }
+    .eq-slider { -webkit-appearance: none; appearance: none; width: 104px; height: 5px; border-radius: 9999px; background: rgba(255,255,255,0.15); outline: none; transform: rotate(-90deg); }
+    .eq-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #fff; border: 2.5px solid #06b6d4; box-shadow: 0 0 10px rgba(6,182,212,0.9); }
+    .toggle-track { width: 44px; height: 24px; border-radius: 9999px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.14); position: relative; transition: all 0.25s ease; }
+    .toggle-track.active { background: linear-gradient(90deg, #9333ea 0%, #ec4899 100%); box-shadow: 0 0 12px rgba(236,72,153,0.45); }
+    .toggle-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; position: absolute; top: 2px; left: 2px; transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1); }
+    .toggle-track.active .toggle-thumb { transform: translateX(20px); }
+    .lyric-line { transition: all 0.3s ease; }
+    .lyric-active { color: #fff !important; transform: scale(1.05); text-shadow: 0 0 16px rgba(236,72,153,0.8); font-weight: 800; }
   </style>
 </head>
 <body>
-<div id="app-root">
-  <div id="toast">Thông báo</div>
+  <div class="app-shell select-none">
+    <!-- Hidden real audio element for uncompressed .MP4 / .WAV uploads -->
+    <audio id="realAudioPlayer" class="hidden"></audio>
 
-  <!-- ================= SCREEN 01: LOGIN ================= -->
-  <section id="screen-login" class="screen active">
-    <div class="login-logo-wrap">
-      <div class="wave-bars-logo">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-      </div>
-      <h1 style="font-size: 28px; font-weight: 800; background: var(--grad-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">MelodyAI</h1>
-      <p style="font-size: 13.5px; color: var(--text-sub); margin-top: 6px;">Studio tạo nhạc AI chuyên nghiệp trên di động</p>
+    <!-- Ambient Orbs -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
+      <div class="absolute -top-24 -left-20 w-64 h-64 rounded-full bg-purple-600/25 blur-[85px] animate-pulse-soft"></div>
+      <div class="absolute top-1/3 -right-24 w-64 h-64 rounded-full bg-pink-500/20 blur-[85px] animate-pulse-soft"></div>
+      <div class="absolute bottom-28 left-1/4 w-64 h-64 rounded-full bg-cyan-500/15 blur-[90px]"></div>
     </div>
 
-    <div class="card" style="padding: 18px;">
-      <div style="margin-bottom: 12px;">
-        <label style="font-size: 12px; color: var(--text-sub); display: block; margin-bottom: 6px;">Email hoặc Số điện thoại</label>
-        <input id="login-user" class="input-box" type="text" value="minhzuy.official@gmail.com" placeholder="Nhập email hoặc SĐT..." />
-      </div>
-      <div style="margin-bottom: 14px;">
-        <label style="font-size: 12px; color: var(--text-sub); display: block; margin-bottom: 6px;">Mật khẩu</label>
-        <input id="login-pass" class="input-box" type="password" value="••••••••••••" placeholder="Nhập mật khẩu..." />
-      </div>
-      <button class="btn-gradient" onclick="doLogin()">🚀 ĐĂNG NHẬP</button>
-
-      <div style="text-align: center; font-size: 12px; color: var(--text-muted); margin: 14px 0 8px;">Hoặc tiếp tục nhanh với</div>
-      <div class="social-row">
-        <button class="social-btn" onclick="doLogin()">🌐 Google</button>
-        <button class="social-btn" onclick="doLogin()">🍎 Apple</button>
-      </div>
-    </div>
-    <p style="text-align: center; font-size: 12.5px; color: var(--text-sub); margin-top: 18px;">
-      Chưa có tài khoản? <span style="color: #c084fc; font-weight: 700; cursor: pointer;" onclick="doLogin()">Đăng ký nhận 250 ⚡ miễn phí</span>
-    </p>
-  </section>
-
-  <!-- ================= SCREEN 02: HOME / DISCOVER ================= -->
-  <section id="screen-home" class="screen screen-scroll-pad">
-    <div class="top-bar">
-      <div class="top-title">
-        <span style="width: 30px; height: 30px; border-radius: 50%; background: var(--grad-primary); display: inline-flex; align-items: center; justify-content: center; font-size: 13px;">M</span>
-        <span>Chào Minh Zuy 👋</span>
-      </div>
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <div class="credit-pill" onclick="goScreen('screen-pricing')"><span class="credit-val">250</span> ⚡</div>
-      </div>
-    </div>
-
-    <div class="section">
-      <input id="home-search" class="input-box" type="text" placeholder="🔍 Tìm bài hát, thể loại, BPM..." oninput="renderHomeTracks()" />
-    </div>
-
-    <div class="section">
-      <div class="hero-banner">
-        <span class="hero-badge">✨ MUSICGEN PRO V6 ENGINE</span>
-        <h2 style="font-size: 19px; font-weight: 800; line-height: 1.3;">Tạo bản phối AI độc quyền chỉ trong 30 giây</h2>
-        <p style="font-size: 12.5px; color: #e2e8f0; margin: 6px 0 14px;">Hỗ trợ VinaHouse 135-180 BPM, sáo trúc, đàn tranh & giọng hát cảm xúc.</p>
-        <button class="btn-gradient" style="padding: 11px 16px; font-size: 13.5px;" onclick="goScreen('screen-create')">⚡ Bắt đầu tạo nhạc ngay →</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <div style="font-size: 14px; font-weight: 700; margin-bottom: 10px;">Tạo nhanh theo phong cách</div>
-      <div class="h-scroll">
-        <div class="cat-card" onclick="quickPreset('VinaHouse, Sáo trúc Việt Nam, Bass căng, 135 BPM', 'VinaHouse Sáo Trúc')">
-          <div style="font-size: 22px; margin-bottom: 4px;">🎧</div>
-          <div style="font-size: 12.5px; font-weight: 700;">VinaHouse</div>
-          <div style="font-size: 10.5px; color: var(--text-sub);">135 BPM</div>
+    <!-- ==================== SCREEN 1: ĐĂNG NHẬP ==================== -->
+    <div id="screenLogin" class="relative z-20 flex-1 flex flex-col justify-between px-4 safe-top pb-6 overflow-y-auto no-scrollbar">
+      <header class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#06b6d4]"></span>
+          <span class="text-[11px] font-medium tracking-wider uppercase text-slate-400">Music Official</span>
         </div>
-        <div class="cat-card" onclick="quickPreset('C-Pop Remix, Đàn tranh, Sáo trúc, Giọng nữ, 128 BPM', 'Cổ Phong Remix')">
-          <div style="font-size: 22px; margin-bottom: 4px;">🏮</div>
-          <div style="font-size: 12.5px; font-weight: 700;">Cổ Phong</div>
-          <div style="font-size: 10.5px; color: var(--text-sub);">128 BPM</div>
-        </div>
-        <div class="cat-card" onclick="quickPreset('Hard VinaHouse, Bass cực mạnh, 180 BPM', 'Nightcore 180 BPM')">
-          <div style="font-size: 22px; margin-bottom: 4px;">⚡</div>
-          <div style="font-size: 12.5px; font-weight: 700;">180 BPM</div>
-          <div style="font-size: 10.5px; color: var(--text-sub);">Tốc độ cao</div>
-        </div>
-        <div class="cat-card" onclick="quickPreset('Melodic EDM, Future Bass, Piano, Giọng nữ, 130 BPM', 'Melodic EDM')">
-          <div style="font-size: 22px; margin-bottom: 4px;">🎹</div>
-          <div style="font-size: 12.5px; font-weight: 700;">Melodic EDM</div>
-          <div style="font-size: 10.5px; color: var(--text-sub);">130 BPM</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <span style="font-size: 14px; font-weight: 700;">🔥 Bản nhạc AI thịnh hành</span>
-        <span style="font-size: 12px; color: #c084fc; cursor: pointer;" onclick="goScreen('screen-library')">Tất cả →</span>
-      </div>
-      <div id="home-tracks-list"></div>
-    </div>
-  </section>
-
-  <!-- ================= SCREEN 03: ADVANCED AI CREATOR ================= -->
-  <section id="screen-create" class="screen screen-scroll-pad">
-    <div class="top-bar">
-      <button class="icon-btn" onclick="goScreen('screen-home')">←</button>
-      <div class="top-title">Tạo nhạc nâng cao (v6 Pro)</div>
-      <div class="credit-pill" onclick="goScreen('screen-pricing')"><span class="credit-val">250</span> ⚡</div>
-    </div>
-
-    <div class="section">
-      <div class="mode-tabs">
-        <div class="mode-tab active" onclick="selectModeTab(this)">Bài hát</div>
-        <div class="mode-tab" onclick="selectModeTab(this)">Nhạc cụ</div>
-        <div class="mode-tab" onclick="selectModeTab(this)">Lời nói</div>
-        <div class="mode-tab" onclick="selectModeTab(this)">MV / Ảnh</div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; flex-wrap: wrap;">
-          <span style="font-size: 13px; font-weight: 700;">📝 Lời bài hát / Prompt mô tả</span>
-          <div style="display: flex; gap: 6px;">
-            <button class="chip" style="padding: 4px 9px; font-size: 11px; border-color: var(--accent-cyan); color: #67e8f9;" onclick="pasteSamplePrompt()">📋 Dán thử 180 BPM</button>
-            <button class="chip" style="padding: 4px 9px; font-size: 11px; border-color: var(--accent-purple); color: #e9d5ff;" onclick="insertSampleLyrics()">✨ Viết lời mẫu</button>
-          </div>
-        </div>
-        <textarea id="create-lyrics" class="textarea-box" rows="4" placeholder="Nhập lời bài hát hoặc dán prompt (VD: VinaHouse, 132BPM, sáo trúc, bass căng, giọng nữ)..." oninput="analyzePromptInput()"></textarea>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px;">
-          <div class="chip-row">
-            <span class="chip" style="padding: 4px 8px; font-size: 11px;" onclick="appendTag('[Lời 1]
-')">+ [Lời 1]</span>
-            <span class="chip" style="padding: 4px 8px; font-size: 11px;" onclick="appendTag('[Điệp khúc]
-')">+ [Điệp khúc]</span>
-            <span class="chip" style="padding: 4px 8px; font-size: 11px;" onclick="appendTag('[Drop]
-')">+ [Drop]</span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-sub);">
-            <span>Không lời</span>
-            <div id="instrumental-switch" class="switch" onclick="toggleSwitch(this)"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <span style="font-size: 13px; font-weight: 700;">🎛️ Kiểu dáng & Thể loại (Styles)</span>
-          <span style="font-size: 11.5px; color: var(--text-muted); cursor: pointer;" onclick="clearStyles()">Xóa hết</span>
-        </div>
-        <textarea id="create-styles" class="textarea-box" rows="2" placeholder="VD: VinaHouse, Sáo trúc, Bass căng, 135 BPM..." oninput="analyzePromptInput()">VinaHouse, Sáo trúc, Bass căng, 135 BPM</textarea>
-
-        <div class="chip-row" style="margin-top: 10px;" id="style-chips">
-          <span class="chip selected" data-style="VinaHouse" onclick="toggleStyleChip(this)">VinaHouse</span>
-          <span class="chip selected" data-style="Sáo trúc" onclick="toggleStyleChip(this)">Sáo trúc</span>
-          <span class="chip selected" data-style="Bass căng" onclick="toggleStyleChip(this)">Bass căng</span>
-          <span class="chip" data-style="Đàn tranh" onclick="toggleStyleChip(this)">Đàn tranh</span>
-          <span class="chip" data-style="Pop Ballad" onclick="toggleStyleChip(this)">Pop Ballad</span>
-          <span class="chip" data-style="EDM" onclick="toggleStyleChip(this)">EDM</span>
-          <span class="chip selected" data-style="135 BPM" onclick="toggleStyleChip(this)">135 BPM</span>
-        </div>
-
-        <!-- Smart Prompt & BPM Auto-Detection Box -->
-        <div class="ai-detect-box">
-          <div style="font-size: 11.5px; font-weight: 700; color: #22d3ee; margin-bottom: 6px;">✨ AI Tự động nhận diện thông số:</div>
-          <div id="detected-tags" class="chip-row">
-            <span class="detect-badge">⚡ 135 BPM</span>
-            <span class="detect-badge">🎵 VinaHouse</span>
-            <span class="detect-badge">🎶 Sáo trúc</span>
-            <span class="detect-badge">🎤 Giọng Nữ</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="section" style="display: flex; flex-direction: column; gap: 10px;">
-      <button class="btn-secondary" onclick="goScreen('screen-advanced')">Tiếp tục / Tùy chọn chuyên sâu →</button>
-      <button class="btn-gradient" onclick="startGeneration()">⚡ Tạo ngay (2 tín dụng)</button>
-    </div>
-  </section>
-
-  <!-- ================= SCREEN 04: DEEP OPTIONS ================= -->
-  <section id="screen-advanced" class="screen screen-scroll-pad">
-    <div class="top-bar">
-      <button class="icon-btn" onclick="goScreen('screen-create')">←</button>
-      <div class="top-title">Tùy chọn chuyên sâu</div>
-      <div class="credit-pill" onclick="goScreen('screen-pricing')"><span class="credit-val">250</span> ⚡</div>
-    </div>
-
-    <div class="section">
-      <div class="card">
-        <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;">🎤 Giới tính giọng nói (Vocal Gender)</div>
-        <div class="seg-control">
-          <div id="vocal-male" class="seg-btn" onclick="setVocalGender('Nam')">Nam (Male)</div>
-          <div id="vocal-female" class="seg-btn active" onclick="setVocalGender('Nữ')">Nữ (Female)</div>
-        </div>
-
-        <div style="margin-top: 14px;">
-          <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">🚫 Loại trừ phong cách (Exclude styles)</label>
-          <input id="exclude-styles" class="input-box" type="text" placeholder="VD: jazz, metal, tiếng ồn..." />
-        </div>
-
-        <div style="margin-top: 14px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <span style="font-size: 13px; font-weight: 700;">⏱️ Thời lượng (Duration)</span>
-            <span id="dur-label" style="font-size: 12px; color: #c084fc; font-weight: 700;">Tự động (03:15)</span>
-          </div>
-          <input type="range" class="suno-slider" min="60" max="240" value="195" oninput="document.getElementById('dur-label').textContent = formatTime(this.value)" />
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="card">
-        <div class="slider-group">
-          <div class="slider-header">
-            <span>Độ kỳ lạ / Độc đáo (Weirdness)</span>
-            <span id="val-weird" style="color: var(--accent-pink);">50%</span>
-          </div>
-          <input type="range" class="suno-slider" min="0" max="100" value="50" oninput="document.getElementById('val-weird').textContent = this.value + '%'" />
-        </div>
-
-        <div class="slider-group">
-          <div class="slider-header">
-            <span>Ảnh hưởng phong cách (Style influence)</span>
-            <span id="val-style-inf" style="color: var(--accent-pink);">65%</span>
-          </div>
-          <input type="range" class="suno-slider" min="0" max="100" value="65" oninput="document.getElementById('val-style-inf').textContent = this.value + '%'" />
-        </div>
-
-        <div class="slider-group" style="margin-bottom: 0;">
-          <div class="slider-header">
-            <span>Độ đa dạng (Variety)</span>
-            <span id="val-variety" style="color: var(--accent-pink);">50% (Bình thường)</span>
-          </div>
-          <input type="range" class="suno-slider" min="0" max="100" value="50" oninput="document.getElementById('val-variety').textContent = this.value + '%'" />
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <div>
-            <div style="font-size: 13px; font-weight: 700;">✨ Cá nhân hóa (Personalization)</div>
-            <div style="font-size: 11.5px; color: var(--text-sub);">Ưu tiên chất âm thương hiệu Minh Zuy</div>
-          </div>
-          <div class="switch on" onclick="toggleSwitch(this)"></div>
-        </div>
-
-        <div style="margin-bottom: 12px;">
-          <label style="font-size: 12.5px; font-weight: 700; display: block; margin-bottom: 6px;">🎵 Tên bài hát (Tùy chọn)</label>
-          <input id="custom-song-title" class="input-box" type="text" placeholder="Để trống AI sẽ tự đặt tên..." />
-        </div>
-
-        <div>
-          <label style="font-size: 12.5px; font-weight: 700; display: block; margin-bottom: 6px;">📁 Lưu vào không gian làm việc</label>
-          <select id="workspace-select" class="input-box">
-            <option>Không gian làm việc chính</option>
-            <option>Album VinaHouse 2026</option>
-            <option>Nhạc Cổ Phong Remix</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <button class="btn-gradient" onclick="startGeneration()">⚡ Tạo bài hát (2 tín dụng)</button>
-    </div>
-  </section>
-
-  <!-- ================= SCREEN 05: NOW PLAYING ================= -->
-  <section id="screen-player" class="screen screen-scroll-pad-no-mini">
-    <div class="top-bar">
-      <button class="icon-btn" onclick="goScreen('screen-library')">⌄</button>
-      <div class="top-title">Đang phát</div>
-      <button class="icon-btn" onclick="downloadCurrentWav()" title="Tải WAV">⬇️</button>
-    </div>
-
-    <div class="vinyl-stage">
-      <div id="vinyl-disc" class="vinyl-disc-wrap">
-        <div class="vinyl-center" id="player-cover-icon">🎵</div>
-      </div>
-
-      <h2 id="player-title" style="font-size: 19px; font-weight: 800; text-align: center;">Duyên Mình Con (VinaHouse)</h2>
-      <p id="player-meta" style="font-size: 12.5px; color: #c084fc; margin-top: 4px; text-align: center;">VinaHouse • Sáo trúc • 135 BPM</p>
-
-      <div style="width: 100%; margin-top: 16px;">
-        <canvas id="visualizer-canvas" width="360" height="64"></canvas>
-      </div>
-
-      <div style="width: 100%; margin-top: 14px;">
-        <input id="player-seek" type="range" class="suno-slider" min="0" max="100" value="0" oninput="seekAudio(this.value)" />
-        <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-sub); margin-top: 6px;">
-          <span id="time-current">00:00</span>
-          <span id="time-total">03:15</span>
-        </div>
-      </div>
-
-      <div class="player-controls" style="width: 100%;">
-        <button class="icon-btn" onclick="showToast('🔀 Đã bật phát ngẫu nhiên')">🔀</button>
-        <button class="icon-btn" onclick="prevTrack()">⏮️</button>
-        <button id="main-play-btn" class="play-main-btn" onclick="togglePlay()">▶️</button>
-        <button class="icon-btn" onclick="nextTrack()">⏭️</button>
-        <button class="icon-btn" onclick="showToast('🔁 Lặp lại bài hiện tại')">🔁</button>
-      </div>
-
-      <div class="chip-row" style="justify-content: center; margin-top: 8px;">
-        <span class="chip" onclick="remixCurrentTrack()">✨ Remix AI</span>
-        <span id="bass-boost-chip" class="chip selected" onclick="toggleBassBoost()">🔊 Bass Boost: BẬT</span>
-        <span class="chip" onclick="downloadCurrentWav()">💾 Tải WAV</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SCREEN 06: LIBRARY ================= -->
-  <section id="screen-library" class="screen screen-scroll-pad">
-    <div class="top-bar">
-      <div class="top-title">Thư viện của tôi</div>
-      <button class="credit-pill" style="background: var(--grad-btn); color: #fff; border: none;" onclick="goScreen('screen-create')">+ Mới</button>
-    </div>
-
-    <div class="section">
-      <input id="lib-search" class="input-box" type="text" placeholder="🔍 Tìm trong bài hát đã tạo..." oninput="renderLibrary()" />
-      <div class="chip-row" style="margin-top: 10px;">
-        <span class="chip selected" id="lib-tab-all" onclick="setLibFilter('all')">Đã tạo (<span id="lib-count">0</span>)</span>
-        <span class="chip" id="lib-tab-fav" onclick="setLibFilter('fav')">Yêu thích ❤️</span>
-      </div>
-    </div>
-
-    <div class="section" id="library-list"></div>
-  </section>
-
-  <!-- ================= SCREEN 07: PROFILE & SETTINGS ================= -->
-  <section id="screen-profile" class="screen screen-scroll-pad">
-    <div class="top-bar">
-      <div class="top-title">Trang cá nhân</div>
-      <button class="icon-btn" onclick="goScreen('screen-pricing')">⚡</button>
-    </div>
-
-    <div class="section">
-      <div class="card">
-        <div class="profile-hero">
-          <div class="avatar-circle">MZ</div>
-          <div style="flex: 1;">
-            <div style="font-size: 17px; font-weight: 800;">Minh Zuy Official ✅</div>
-            <div style="font-size: 12px; color: #fbbf24; font-weight: 600; margin-top: 2px;">Thành viên Studio Pro ⭐</div>
-          </div>
-        </div>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--bg-secondary); border: 1px solid rgba(245,158,11,0.3);">
-          <div>
-            <div style="font-size: 11.5px; color: var(--text-sub);">Số dư tín dụng</div>
-            <div style="font-size: 18px; font-weight: 800; color: #fbbf24;"><span class="credit-val">250</span> ⚡</div>
-          </div>
-          <button class="btn-gradient" style="width: auto; padding: 9px 14px; font-size: 12.5px;" onclick="goScreen('screen-pricing')">⚡ Nạp gói tín dụng</button>
-        </div>
-
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div id="stat-created" style="font-size: 16px; font-weight: 800;">6</div>
-            <div style="font-size: 11px; color: var(--text-sub);">Bài đã tạo</div>
-          </div>
-          <div class="stat-box">
-            <div style="font-size: 16px; font-weight: 800;">12.8K</div>
-            <div style="font-size: 11px; color: var(--text-sub);">Lượt nghe</div>
-          </div>
-          <div class="stat-box">
-            <div style="font-size: 16px; font-weight: 800;">540</div>
-            <div style="font-size: 11px; color: var(--text-sub);">Theo dõi</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="card">
-        <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;">⚙️ Cấu hình AI & Âm thanh</div>
-        <div class="setting-row">
-          <div>
-            <div style="font-size: 13.5px; font-weight: 600;">Mô hình AI mặc định</div>
-            <div style="font-size: 11.5px; color: var(--text-sub);">MusicGen Pro v6 (48kHz Hi-Fi)</div>
-          </div>
-          <span style="color: #c084fc; font-size: 12.5px; font-weight: 700;">v6 Pro</span>
-        </div>
-        <div class="setting-row">
-          <div>
-            <div style="font-size: 13.5px; font-weight: 600;">Tự động nhận diện BPM & Prompt</div>
-            <div style="font-size: 11.5px; color: var(--text-sub);">Tự tách thông số khi dán văn bản</div>
-          </div>
-          <div class="switch on" onclick="toggleSwitch(this)"></div>
-        </div>
-        <div class="setting-row">
-          <div>
-            <div style="font-size: 13.5px; font-weight: 600;">Khôi phục dữ liệu gốc</div>
-            <div style="font-size: 11.5px; color: var(--text-sub);">Đặt lại danh sách mẫu & tín dụng</div>
-          </div>
-          <button class="chip" onclick="resetAppData()">Đặt lại</button>
-        </div>
-        <div class="setting-row">
-          <div style="color: #f87171; font-size: 13.5px; font-weight: 700; cursor: pointer;" onclick="logoutApp()">🚪 Đăng xuất tài khoản</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= SCREEN 08: PRICING & CREDITS ================= -->
-  <section id="screen-pricing" class="screen screen-scroll-pad-no-mini">
-    <div class="top-bar">
-      <button class="icon-btn" onclick="goScreen('screen-home')">✕</button>
-      <div class="top-title">Nâng cấp gói & Tín dụng</div>
-      <div class="credit-pill"><span class="credit-val">250</span> ⚡</div>
-    </div>
-
-    <div class="section">
-      <div class="plan-card featured">
-        <span class="hero-badge" style="background: var(--accent-pink); color: #fff;">PHỔ BIẾN NHẤT</span>
-        <div style="display: flex; justify-content: space-between; align-items: baseline;">
-          <h3 style="font-size: 17px; font-weight: 800;">GÓI STUDIO PRO</h3>
-          <div style="font-size: 16px; font-weight: 800; color: #fbbf24;">99.000đ <span style="font-size: 11px; color: var(--text-sub);">/tháng</span></div>
-        </div>
-        <ul style="font-size: 12.5px; color: #e2e8f0; margin: 10px 0 14px; padding-left: 18px; line-height: 1.6;">
-          <li>Cộng ngay <strong>+500 ⚡ tín dụng</strong> mỗi tháng</li>
-          <li>Mở khóa mô hình MusicGen v6 Pro & tùy chọn BPM cao</li>
-          <li>Xuất file WAV không nén, bản quyền thương mại 100%</li>
-        </ul>
-        <button class="btn-gradient" style="padding: 11px;" onclick="selectPackage(500, 'Gói Studio Pro (99.000đ)')">Chọn Gói Studio Pro</button>
-      </div>
-
-      <div class="plan-card">
-        <div style="display: flex; justify-content: space-between; align-items: baseline;">
-          <h3 style="font-size: 16px; font-weight: 800;">GÓI PREMIUM NĂM</h3>
-          <div style="font-size: 15px; font-weight: 800; color: #38bdf8;">790.000đ <span style="font-size: 11px; color: var(--text-sub);">/năm</span></div>
-        </div>
-        <p style="font-size: 12px; color: var(--text-sub); margin: 6px 0 12px;">+6.500 ⚡ tín dụng + huấn luyện giọng & nhạc cụ riêng.</p>
-        <button class="btn-secondary" style="padding: 10px;" onclick="selectPackage(6500, 'Gói Premium Năm (790.000đ)')">Chọn Gói Premium Năm</button>
-      </div>
-
-      <div style="font-size: 13.5px; font-weight: 700; margin-top: 14px;">⚡ Mua lẻ gói tín dụng nhanh</div>
-      <div class="topup-grid">
-        <div class="topup-item selected" onclick="pickTopup(this, 500, 'Gói +500 ⚡ (29.000đ)')">
-          <div style="font-size: 14px; font-weight: 800; color: #fbbf24;">+500 ⚡</div>
-          <div style="font-size: 11.5px; color: var(--text-sub); margin-top: 4px;">29.000đ</div>
-        </div>
-        <div class="topup-item" onclick="pickTopup(this, 1250, 'Gói +1.250 ⚡ (59.000đ)')">
-          <div style="font-size: 14px; font-weight: 800; color: #fbbf24;">+1.250 ⚡</div>
-          <div style="font-size: 11.5px; color: var(--text-sub); margin-top: 4px;">59.000đ</div>
-        </div>
-        <div class="topup-item" onclick="pickTopup(this, 2500, 'Gói +2.500 ⚡ (99.000đ)')">
-          <div style="font-size: 14px; font-weight: 800; color: #fbbf24;">+2.500 ⚡</div>
-          <div style="font-size: 11.5px; color: var(--text-sub); margin-top: 4px;">99.000đ</div>
-        </div>
-      </div>
-
-      <button class="btn-gradient" onclick="confirmTopup()">💳 XÁC NHẬN THANH TOÁN & CỘNG ⚡</button>
-    </div>
-  </section>
-
-  <!-- ================= MINI PLAYER ================= -->
-  <div id="mini-player" onclick="goScreen('screen-player')">
-    <div id="mini-cover" style="width: 38px; height: 38px; border-radius: 10px; background: var(--grad-primary); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">🎵</div>
-    <div style="flex: 1; min-width: 0;">
-      <div id="mini-title" style="font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Duyên Mình Con (VinaHouse)</div>
-      <div id="mini-meta" style="font-size: 11px; color: #c084fc;">135 BPM • Nhấn để mở trình phát</div>
-    </div>
-    <button id="mini-play-btn" class="icon-btn" style="background: var(--accent-purple); border: none;" onclick="event.stopPropagation(); togglePlay()">▶️</button>
-    <button class="icon-btn" onclick="event.stopPropagation(); nextTrack()">⏭️</button>
-  </div>
-
-  <!-- ================= BOTTOM NAVIGATION ================= -->
-  <nav id="bottom-nav">
-    <div class="nav-item active" data-target="screen-home" onclick="goScreen('screen-home')">
-      <span class="nav-icon">🧭</span>
-      <span>Khám phá</span>
-    </div>
-    <div class="nav-item" data-target="screen-create" onclick="goScreen('screen-create')">
-      <span class="nav-icon">✨</span>
-      <span>Tạo nhạc</span>
-    </div>
-    <div class="nav-item" data-target="screen-library" onclick="goScreen('screen-library')">
-      <span class="nav-icon">🎼</span>
-      <span>Thư viện</span>
-    </div>
-    <div class="nav-item" data-target="screen-profile" onclick="goScreen('screen-profile')">
-      <span class="nav-icon">👤</span>
-      <span>Cá nhân</span>
-    </div>
-  </nav>
-
-  <!-- ================= AI GENERATION OVERLAY ================= -->
-  <div id="gen-overlay">
-    <div class="wave-bars-logo">
-      <span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-    <h3 id="gen-status-title" style="font-size: 18px; font-weight: 800;">Đang hòa âm & tổng hợp AI...</h3>
-    <p id="gen-status-sub" style="font-size: 13px; color: var(--text-sub); margin-top: 6px;">MusicGen Pro v6 đang xử lý nhịp điệu</p>
-    <div class="progress-bar-bg">
-      <div id="gen-progress-fill" class="progress-bar-fill"></div>
-    </div>
-    <div id="gen-percent" style="font-size: 13px; font-weight: 700; color: #22d3ee;">0%</div>
-  </div>
-</div>
-
-<script>
-  // Register Service Worker for Android APK / PWA compliance
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
-  }
-
-  const STORAGE_KEY = 'MelodyAI_EdgeToEdge_v1';
-
-  const DEFAULT_TRACKS = [
-    {
-      id: 't1',
-      title: 'Duyên Mình Con (VinaHouse Mix)',
-      style: 'VinaHouse, Sáo trúc Việt Nam, Bass căng',
-      bpm: 135,
-      duration: 195,
-      icon: '🎧',
-      color: 'linear-gradient(135deg, #6d28d9, #db2777)',
-      fav: true,
-      lyrics: '[Lời 1]\nĐêm nay sương rơi trên lối cũ\nTiếng sáo ngân vang giữa trời khuya\n[Drop]\nNhịp bass dồn dập cuốn theo gió...'
-    },
-    {
-      id: 't2',
-      title: 'Bóng Hồng Kéo Ga (180 BPM)',
-      style: 'Hard VinaHouse, Nightcore, Bass cực mạnh',
-      bpm: 180,
-      duration: 168,
-      icon: '⚡',
-      color: 'linear-gradient(135deg, #be185d, #0284c7)',
-      fav: true,
-      lyrics: '[Drop]\nTăng ga xuyên màn đêm rực sáng\nNhịp tim hòa cùng tiếng nhạc vang...'
-    },
-    {
-      id: 't3',
-      title: 'Vẫn Thương Em Qua Bão Mùa',
-      style: 'C-Pop Remix, Đàn tranh, Giọng nữ',
-      bpm: 128,
-      duration: 210,
-      icon: '🏮',
-      color: 'linear-gradient(135deg, #0f766e, #4f46e5)',
-      fav: false,
-      lyrics: '[Lời 1]\nMưa rơi qua hiên nhà lặng lẽ\nĐàn tranh buông nhịp nhớ thương ai...'
-    },
-    {
-      id: 't4',
-      title: 'Đèn Đường Xanh (Melodic EDM)',
-      style: 'Melodic EDM, Future Bass, Piano',
-      bpm: 132,
-      duration: 184,
-      icon: '🎹',
-      color: 'linear-gradient(135deg, #1d4ed8, #9333ea)',
-      fav: false,
-      lyrics: '[Điệp khúc]\nÁnh đèn xanh dẫn lối em về\nTrong giai điệu ngân vang bất tận...'
-    }
-  ];
-
-  let appState = loadState();
-  let currentScreen = 'screen-login';
-  let currentTrackIndex = 0;
-  let isPlaying = false;
-  let bassBoost = true;
-  let libFilter = 'all';
-  let selectedTopupCredits = 500;
-  let selectedTopupLabel = 'Gói +500 ⚡ (29.000đ)';
-  let detectedMeta = { bpm: 135, genre: 'VinaHouse', instrument: 'Sáo trúc', vocal: 'Nữ' };
-
-  // Web Audio API Synthesizer Engine
-  let audioCtx = null;
-  let beatTimer = null;
-  let progressTimer = null;
-  let currentSec = 0;
-  let stepIndex = 0;
-  let animFrameId = null;
-
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.tracks) && parsed.tracks.length > 0) {
-          return parsed;
-        }
-      }
-    } catch (e) {}
-    return {
-      loggedIn: false,
-      credits: 250,
-      tracks: JSON.parse(JSON.stringify(DEFAULT_TRACKS))
-    };
-  }
-
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-    } catch (e) {}
-    updateCreditDisplays();
-  }
-
-  function updateCreditDisplays() {
-    document.querySelectorAll('.credit-val').forEach(el => {
-      el.textContent = appState.credits;
-    });
-    const statEl = document.getElementById('stat-created');
-    if (statEl) statEl.textContent = appState.tracks.length;
-  }
-
-  function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove('show'), 2400);
-  }
-
-  function goScreen(screenId) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    const target = document.getElementById(screenId);
-    if (target) {
-      target.classList.add('active');
-      target.scrollTop = 0;
-      currentScreen = screenId;
-    }
-
-    const nav = document.getElementById('bottom-nav');
-    const mini = document.getElementById('mini-player');
-    const hideChrome = (screenId === 'screen-login' || screenId === 'screen-pricing');
-
-    if (hideChrome) {
-      nav.classList.remove('visible');
-      mini.classList.remove('visible');
-    } else {
-      nav.classList.add('visible');
-      if (screenId === 'screen-player') {
-        mini.classList.remove('visible');
-      } else if (appState.tracks.length > 0) {
-        mini.classList.add('visible');
-      }
-    }
-
-    document.querySelectorAll('.nav-item').forEach(item => {
-      item.classList.toggle('active', item.dataset.target === screenId);
-    });
-
-    if (screenId === 'screen-home') renderHomeTracks();
-    if (screenId === 'screen-library') renderLibrary();
-    if (screenId === 'screen-player') drawVisualizerIdle();
-  }
-
-  function doLogin() {
-    appState.loggedIn = true;
-    saveState();
-    syncPlayerUI();
-    goScreen('screen-home');
-    showToast('✅ Chào mừng Minh Zuy đến với MelodyAI!');
-  }
-
-  function logoutApp() {
-    stopAudio();
-    appState.loggedIn = false;
-    saveState();
-    goScreen('screen-login');
-  }
-
-  function resetAppData() {
-    stopAudio();
-    appState = {
-      loggedIn: true,
-      credits: 250,
-      tracks: JSON.parse(JSON.stringify(DEFAULT_TRACKS))
-    };
-    currentTrackIndex = 0;
-    saveState();
-    syncPlayerUI();
-    renderHomeTracks();
-    renderLibrary();
-    showToast('🔄 Đã khôi phục dữ liệu gốc!');
-  }
-
-  // Render Home Tracks
-  function renderHomeTracks() {
-    const q = (document.getElementById('home-search')?.value || '').toLowerCase();
-    const container = document.getElementById('home-tracks-list');
-    if (!container) return;
-
-    const list = appState.tracks.filter(t =>
-      t.title.toLowerCase().includes(q) ||
-      t.style.toLowerCase().includes(q) ||
-      String(t.bpm).includes(q)
-    );
-
-    container.innerHTML = list.map((t) => {
-      const idx = appState.tracks.findIndex(x => x.id === t.id);
-      return `
-        <div class="track-item">
-          <div class="track-cover" style="background: ${t.color};">${t.icon}</div>
-          <div class="track-info" onclick="playTrackAt(${idx}, true)">
-            <div class="track-title">${t.title}</div>
-            <div class="track-meta">${t.bpm} BPM • ${t.style}</div>
-          </div>
-          <button class="icon-btn" onclick="playTrackAt(${idx}, false)">${isPlaying && currentTrackIndex === idx ? '⏸️' : '▶️'}</button>
-        </div>
-      `;
-    }).join('');
-  }
-
-  // Render Library
-  function renderLibrary() {
-    const q = (document.getElementById('lib-search')?.value || '').toLowerCase();
-    const container = document.getElementById('library-list');
-    document.getElementById('lib-count').textContent = appState.tracks.length;
-
-    document.getElementById('lib-tab-all').classList.toggle('selected', libFilter === 'all');
-    document.getElementById('lib-tab-fav').classList.toggle('selected', libFilter === 'fav');
-
-    const list = appState.tracks.filter(t => {
-      if (libFilter === 'fav' && !t.fav) return false;
-      return t.title.toLowerCase().includes(q) || t.style.toLowerCase().includes(q) || String(t.bpm).includes(q);
-    });
-
-    if (list.length === 0) {
-      container.innerHTML = `<div class="card" style="text-align:center; color: var(--text-sub); padding: 28px 16px;">Chưa có bài hát nào phù hợp.</div>`;
-      return;
-    }
-
-    container.innerHTML = list.map(t => {
-      const idx = appState.tracks.findIndex(x => x.id === t.id);
-      return `
-        <div class="track-item" style="flex-direction: column; align-items: stretch;">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div class="track-cover" style="background: ${t.color};">${t.icon}</div>
-            <div class="track-info" onclick="playTrackAt(${idx}, true)">
-              <div class="track-title">${t.title}</div>
-              <div class="track-meta">${t.bpm} BPM • ${formatTime(t.duration)} • ${t.style}</div>
+        <button id="adminToggleBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-purple-500/20 border border-white/10 hover:border-purple-400/50 transition active:scale-95">
+          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+          <span class="text-[11px] font-semibold text-slate-200">Quản trị</span>
+        </button>
+      </header>
+
+      <section class="flex flex-col items-center text-center my-4">
+        <div class="w-20 h-20 rounded-full p-[2.5px] bg-gradient-to-tr from-purple-500 via-pink-500 to-cyan-400 shadow-[0_0_30px_rgba(236,72,153,0.45)] mb-3">
+          <div class="w-full h-full rounded-full bg-[#0b0820] flex flex-col items-center justify-center">
+            <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            <div class="flex items-end gap-[3px] h-3 mt-1">
+              <span class="w-[3px] rounded-full bg-cyan-400 animate-eq-1"></span>
+              <span class="w-[3px] rounded-full bg-pink-400 animate-eq-2"></span>
+              <span class="w-[3px] rounded-full bg-purple-400 animate-eq-3"></span>
             </div>
-            <button class="icon-btn" onclick="playTrackAt(${idx}, false)">${isPlaying && currentTrackIndex === idx ? '⏸️' : '▶️'}</button>
-          </div>
-          <div style="display: flex; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-subtle);">
-            <button class="chip" style="flex:1; text-align:center;" onclick="toggleFav('${t.id}')">${t.fav ? '❤️ Đã thích' : '🤍 Yêu thích'}</button>
-            <button class="chip" style="flex:1; text-align:center;" onclick="downloadTrackWav(${idx})">⬇️ Tải WAV</button>
-            <button class="chip" style="flex:1; text-align:center;" onclick="remixTrackAt(${idx})">✨ Remix</button>
           </div>
         </div>
-      `;
-    }).join('');
-  }
+        <h1 class="text-2xl font-extrabold bg-gradient-to-r from-white via-purple-100 to-cyan-200 bg-clip-text text-transparent">Music Official</h1>
+        <p class="text-xs text-slate-300/85 mt-1">Âm nhạc kết nối cảm xúc</p>
+      </section>
 
-  function setLibFilter(f) {
-    libFilter = f;
-    renderLibrary();
-  }
+      <section class="glass-card rounded-3xl p-5 w-full">
+        <div class="grid grid-cols-2 p-1 rounded-2xl bg-black/40 border border-white/10 mb-4">
+          <button id="tabLogin" type="button" class="py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white">Đăng nhập</button>
+          <button id="tabRegister" type="button" class="py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white">Đăng ký</button>
+        </div>
+        <form id="authForm" class="space-y-3" novalidate>
+          <div id="regNameGroup" class="hidden">
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1 ml-1">Tên hiển thị</label>
+            <input id="regNameInput" type="text" placeholder="Nhập tên của bạn" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b0820]/80 border border-white/15 text-xs text-white focus:outline-none focus:border-purple-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1 ml-1">Tài khoản hoặc Số điện thoại</label>
+            <input id="accountInput" type="text" placeholder="VD: 0987654321 hoặc email" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b0820]/80 border border-white/15 text-xs text-white focus:outline-none focus:border-purple-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1 ml-1">Mật khẩu</label>
+            <div class="relative">
+              <input id="passwordInput" type="password" placeholder="Nhập mật khẩu" class="w-full px-3.5 py-2.5 pr-10 rounded-2xl bg-[#0b0820]/80 border border-white/15 text-xs text-white focus:outline-none focus:border-pink-400" />
+              <button id="togglePwBtn" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-[11px]">Hiện</button>
+            </div>
+          </div>
+          <div id="loginOptionsRow" class="flex items-center justify-between pt-0.5">
+            <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+              <input type="checkbox" checked class="accent-pink-500 rounded" />
+              <span>Ghi nhớ đăng nhập</span>
+            </label>
+            <button id="forgotBtn" type="button" class="text-[11px] font-semibold text-pink-400 hover:text-pink-300">Quên mật khẩu?</button>
+          </div>
+          <p id="formError" class="hidden text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3 py-1.5"></p>
+          <button id="authSubmitBtn" type="submit" class="cta-neon w-full py-3 rounded-full text-xs font-bold text-white">Đăng nhập</button>
+        </form>
+      </section>
 
-  function toggleFav(id) {
-    const t = appState.tracks.find(x => x.id === id);
-    if (t) {
-      t.fav = !t.fav;
-      saveState();
-      renderLibrary();
+      <footer class="mt-4 space-y-2.5">
+        <div class="flex items-center gap-3">
+          <div class="h-px flex-1 bg-white/15"></div>
+          <span class="text-[10.5px] text-slate-400">Hoặc đăng nhập nhanh</span>
+          <div class="h-px flex-1 bg-white/15"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-social="Google" class="py-2 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 active:scale-95">Google</button>
+          <button type="button" data-social="Facebook" class="py-2 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 active:scale-95">Facebook</button>
+          <button type="button" data-social="Apple" class="py-2 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 active:scale-95">Apple</button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ==================== MAIN APP SHELL (SCREENS 2,4,5,6) ==================== -->
+    <div id="mainApp" class="hidden relative z-10 flex-1 flex flex-col min-h-0">
+
+      <!-- SCREEN 2: TRANG CHỦ -->
+      <div id="viewHome" class="flex-1 flex flex-col min-h-0">
+        <header class="shrink-0 px-4 safe-top pb-2 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full p-[2px] bg-gradient-to-tr from-purple-500 via-pink-500 to-cyan-400">
+              <div class="w-full h-full rounded-full bg-[#0b0720] flex items-center justify-center">
+                <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+              </div>
+            </div>
+            <div>
+              <h1 class="text-[16px] font-extrabold text-white leading-tight">Music Official</h1>
+              <p class="text-[10.5px] text-slate-400">Nghe nhạc - Cảm xúc thăng hoa</p>
+            </div>
+          </div>
+          <button id="homeSearchBtn" type="button" class="w-9 h-9 rounded-full bg-white/8 border border-white/12 flex items-center justify-center text-slate-200 active:scale-90">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/></svg>
+          </button>
+        </header>
+
+        <main class="flex-1 overflow-y-auto no-scrollbar px-4 pb-44 space-y-5">
+          <section class="relative rounded-[26px] overflow-hidden border border-purple-400/30 p-5 min-h-[168px] flex flex-col justify-between">
+            <div class="absolute inset-0 bg-gradient-to-br from-[#2b1066] via-[#5e1478] to-[#0a2a4d]"></div>
+            <div class="relative z-10 flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-full bg-black/40 border border-cyan-400/45 text-[9.5px] font-bold text-cyan-300">LOSSLESS • WAV</span>
+              <span class="text-[10px] font-semibold uppercase tracking-widest text-pink-200">Nổi bật hôm nay</span>
+            </div>
+            <div class="relative z-10 mt-2">
+              <h2 class="text-[20px] font-extrabold text-white leading-tight">Âm Nhạc Kết Nối Cảm Xúc</h2>
+              <p class="text-[11px] text-purple-100/85 mt-1">Đêm Phố Neon • Vinahouse Mix 2026</p>
+            </div>
+            <div class="relative z-10 mt-3 flex items-center justify-between gap-3">
+              <button id="heroPlayBtn" type="button" class="cta-neon px-5 py-2 rounded-full text-xs font-bold text-white">Phát Ngay</button>
+              <canvas id="heroVisualizer" class="h-8 flex-1 max-w-[140px]"></canvas>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-4 gap-2 text-center">
+            <button type="button" data-go-nav="Khám phá" class="flex flex-col items-center gap-1.5">
+              <div class="w-[52px] h-[52px] rounded-full bg-gradient-to-br from-purple-600 to-amber-400 p-[2px]">
+                <div class="w-full h-full rounded-full bg-[#130b2e] flex items-center justify-center text-amber-300 text-sm font-extrabold">TOP</div>
+              </div>
+              <span class="text-[10.5px] font-semibold text-slate-200">BXH</span>
+            </button>
+            <button type="button" data-go-nav="Thư viện" class="flex flex-col items-center gap-1.5">
+              <div class="w-[52px] h-[52px] rounded-full bg-gradient-to-br from-pink-500 to-orange-400 p-[2px]">
+                <div class="w-full h-full rounded-full bg-[#1d0b28] flex items-center justify-center text-pink-300 text-xs font-extrabold">LIST</div>
+              </div>
+              <span class="text-[10.5px] font-semibold text-slate-200">Playlist</span>
+            </button>
+            <button type="button" data-go-nav="Khám phá" class="flex flex-col items-center gap-1.5">
+              <div class="w-[52px] h-[52px] rounded-full bg-gradient-to-br from-blue-500 to-purple-500 p-[2px]">
+                <div class="w-full h-full rounded-full bg-[#0b1334] flex items-center justify-center text-sky-300 text-xs font-extrabold">MIX</div>
+              </div>
+              <span class="text-[10.5px] font-semibold text-slate-200">Thể Loại</span>
+            </button>
+            <button type="button" data-go-nav="Khám phá" class="flex flex-col items-center gap-1.5">
+              <div class="w-[52px] h-[52px] rounded-full bg-gradient-to-br from-cyan-400 to-emerald-500 p-[2px]">
+                <div class="w-full h-full rounded-full bg-[#071e2c] flex items-center justify-center text-cyan-300 text-xs font-extrabold">FM</div>
+              </div>
+              <span class="text-[10.5px] font-semibold text-slate-200">Radio</span>
+            </button>
+          </section>
+
+          <section>
+            <h3 class="text-[14px] font-extrabold text-white mb-2.5">Nhạc Mới Cập Nhật</h3>
+            <div id="homeNewRow" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4"></div>
+          </section>
+
+          <section>
+            <h3 class="text-[14px] font-extrabold text-white mb-2.5">Gợi Ý Cho Bạn</h3>
+            <div id="homeTrackList" class="space-y-2.5"></div>
+          </section>
+        </main>
+      </div>
+
+      <!-- SCREEN 4: KHÁM PHÁ -->
+      <div id="viewExplore" class="hidden flex-1 flex flex-col min-h-0">
+        <header class="shrink-0 px-4 safe-top pb-2 space-y-2.5">
+          <div>
+            <h1 class="text-[20px] font-extrabold bg-gradient-to-r from-white via-purple-100 to-cyan-200 bg-clip-text text-transparent">Khám Phá</h1>
+            <p class="text-[11px] text-slate-400">Xu hướng, BXH &amp; Thể loại âm nhạc</p>
+          </div>
+          <input id="exploreSearchInput" type="text" placeholder="Tìm bài hát, thể loại..." class="w-full px-3.5 py-2.5 rounded-2xl bg-[#130e2c]/90 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400" />
+        </header>
+        <main class="flex-1 overflow-y-auto no-scrollbar px-4 pb-44 space-y-5">
+          <div class="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-white/[0.05] border border-white/10">
+            <button type="button" data-chart="vn" class="chart-tab py-1.5 rounded-xl text-[11px] font-bold bg-gradient-to-r from-purple-600 to-pink-600 text-white">Top Việt Nam</button>
+            <button type="button" data-chart="remix" class="chart-tab py-1.5 rounded-xl text-[11px] font-semibold text-slate-400">EDM &amp; Remix</button>
+            <button type="button" data-chart="chill" class="chart-tab py-1.5 rounded-xl text-[11px] font-semibold text-slate-400">Chill</button>
+          </div>
+          <div id="exploreTrackList" class="space-y-2.5"></div>
+        </main>
+      </div>
+
+      <!-- SCREEN 5: THƯ VIỆN -->
+      <div id="viewLibrary" class="hidden flex-1 flex flex-col min-h-0">
+        <header class="shrink-0 px-4 safe-top pb-2 flex items-center justify-between">
+          <div>
+            <h1 class="text-[20px] font-extrabold bg-gradient-to-r from-white via-purple-100 to-pink-200 bg-clip-text text-transparent">Thư Viện</h1>
+            <p class="text-[11px] text-slate-400">Yêu thích, Playlist &amp; Đã tải</p>
+          </div>
+          <button id="openCreatePlBtn" type="button" class="cta-neon px-3 py-1.5 rounded-full text-[11px] font-bold text-white">+ Tạo mới</button>
+        </header>
+        <main class="flex-1 overflow-y-auto no-scrollbar px-4 pb-44 space-y-4">
+          <div class="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-white/[0.05] border border-white/10">
+            <button type="button" data-libtab="liked" class="lib-tab py-1.5 rounded-xl text-[10.5px] font-bold bg-gradient-to-r from-purple-600 to-pink-600 text-white">Yêu thích</button>
+            <button type="button" data-libtab="playlists" class="lib-tab py-1.5 rounded-xl text-[10.5px] font-semibold text-slate-400">Playlist</button>
+            <button type="button" data-libtab="downloaded" class="lib-tab py-1.5 rounded-xl text-[10.5px] font-semibold text-slate-400">Đã tải</button>
+            <button type="button" data-libtab="recent" class="lib-tab py-1.5 rounded-xl text-[10.5px] font-semibold text-slate-400">Gần đây</button>
+          </div>
+          <div id="libraryList" class="space-y-2.5"></div>
+        </main>
+      </div>
+
+      <!-- SCREEN 6: CÁ NHÂN -->
+      <div id="viewProfile" class="hidden flex-1 flex flex-col min-h-0">
+        <header class="shrink-0 px-4 safe-top pb-2">
+          <h1 class="text-[20px] font-extrabold bg-gradient-to-r from-white via-purple-100 to-cyan-200 bg-clip-text text-transparent">Cá Nhân</h1>
+          <p class="text-[11px] text-slate-400">Quản lý tài khoản &amp; Pháp lý</p>
+        </header>
+        <main class="flex-1 overflow-y-auto no-scrollbar px-4 pb-44 space-y-4">
+          <section class="relative rounded-[26px] p-4 overflow-hidden glass-card border-purple-500/35">
+            <div class="flex items-center gap-3.5">
+              <button id="avatarTriggerBtn" type="button" class="relative shrink-0">
+                <div class="w-16 h-16 rounded-full p-[2.5px] bg-gradient-to-tr from-purple-500 via-pink-500 to-cyan-400">
+                  <div id="profileAvatarFrame" class="w-full h-full rounded-full bg-[#100a28] flex items-center justify-center overflow-hidden"></div>
+                </div>
+                <span class="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#120b2d]"></span>
+              </button>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button id="profileNameTriggerBtn" type="button" class="text-left">
+                    <h2 id="profileNameText" class="text-[16px] font-extrabold text-white truncate">Chính Chủ VIP</h2>
+                  </button>
+                  <span id="ownerBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[9px] font-extrabold text-amber-300">★ CHÍNH CHỦ</span>
+                  <button id="openUploadBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-500/30 to-purple-600/35 border border-cyan-400/60 text-[9.5px] font-extrabold text-cyan-200 active:scale-95">
+                    ↑ Tải lên
+                  </button>
+                </div>
+                <p id="profileIdText" class="text-[11px] font-semibold text-cyan-300 mt-1">Thành viên Music Official</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/10 text-center">
+              <div class="rounded-2xl bg-white/[0.04] py-2"><p id="statLiked" class="text-sm font-extrabold text-pink-400">0</p><p class="text-[10px] text-slate-400">Yêu thích</p></div>
+              <div class="rounded-2xl bg-white/[0.04] py-2"><p id="statPl" class="text-sm font-extrabold text-purple-300">0</p><p class="text-[10px] text-slate-400">Playlist</p></div>
+              <div class="rounded-2xl bg-white/[0.04] py-2"><p id="statDl" class="text-sm font-extrabold text-cyan-300">0</p><p class="text-[10px] text-slate-400">Đã tải</p></div>
+            </div>
+          </section>
+
+          <div class="glass-card rounded-3xl divide-y divide-white/[0.08] overflow-hidden">
+            <button id="openEqBtn" type="button" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-white/[0.04]">
+              <div><p class="text-xs font-bold text-white">Bộ chỉnh âm (Equalizer)</p><p id="eqLabel" class="text-[11px] text-purple-300">Chế độ: Vinahouse</p></div>
+              <span class="text-slate-400">&gt;</span>
+            </button>
+            <div class="p-3.5 flex items-center justify-between">
+              <div><p class="text-xs font-bold text-white">Thông báo nhạc mới</p><p class="text-[11px] text-slate-400">Cập nhật bản phát hành</p></div>
+              <button id="notifToggleBtn" type="button" class="toggle-track active"><span class="toggle-thumb"></span></button>
+            </div>
+            <button id="openSecurityBtn" type="button" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-white/[0.04]">
+              <div><p class="text-xs font-bold text-white">Bảo mật tài khoản</p><p class="text-[11px] text-slate-400">Mã PIN Chính chủ &amp; Quyền truy cập</p></div>
+              <span class="text-slate-400">&gt;</span>
+            </button>
+            <button type="button" data-legal="terms" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-white/[0.04]">
+              <div><p class="text-xs font-bold text-white">Điều khoản sử dụng</p><p class="text-[11px] text-slate-400">Quy định bản quyền Music Official</p></div>
+              <span class="text-slate-400">&gt;</span>
+            </button>
+            <button type="button" data-legal="privacy" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-white/[0.04]">
+              <div><p class="text-xs font-bold text-white">Chính sách bảo mật</p><p class="text-[11px] text-slate-400">Cam kết bảo vệ quyền riêng tư</p></div>
+              <span class="text-slate-400">&gt;</span>
+            </button>
+            <button type="button" data-legal="support" class="w-full p-3.5 flex items-center justify-between text-left hover:bg-white/[0.04]">
+              <div><p class="text-xs font-bold text-white">Trung tâm hỗ trợ</p><p class="text-[11px] text-slate-400">hauminhk4@officiail.com</p></div>
+              <span class="text-slate-400">&gt;</span>
+            </button>
+          </div>
+
+          <button id="logoutBtn" type="button" class="w-full py-3 rounded-2xl bg-rose-500/15 border border-rose-500/35 text-xs font-bold text-rose-300 active:scale-95">Đăng xuất tài khoản</button>
+        </main>
+      </div>
+
+      <!-- STICKY MINI PLAYER -->
+      <div class="absolute safe-mini-offset left-3 right-3 z-30">
+        <div id="miniPlayerBar" class="glass-mini rounded-2xl p-2.5 cursor-pointer">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full p-[2px] bg-gradient-to-tr from-purple-500 via-pink-500 to-cyan-400 shrink-0">
+              <div id="miniCover" class="w-full h-full rounded-full overflow-hidden animate-spin-slow spin-paused flex items-center justify-center"></div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p id="miniTitle" class="text-xs font-bold text-white truncate">Đêm Phố Neon</p>
+              <p id="miniMeta" class="text-[10.5px] text-slate-400 truncate">Vinahouse • 00:00</p>
+            </div>
+            <button id="miniPlayBtn" type="button" class="w-9 h-9 rounded-full cta-neon flex items-center justify-center text-white shrink-0">
+              <svg id="miniPlayIcon" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button id="miniNextBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white shrink-0">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+          </div>
+          <div class="mt-2 h-1 rounded-full bg-white/10 overflow-hidden">
+            <div id="miniProg" class="h-full w-0 bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-400"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM NAV -->
+      <nav class="shrink-0 safe-bottom-nav bg-[#080616]/95 border-t border-white/10 grid grid-cols-4 items-center z-30">
+        <button type="button" data-nav="Trang chủ" class="nav-btn flex flex-col items-center gap-0.5 text-pink-400"><span class="text-xs font-bold">Trang chủ</span></button>
+        <button type="button" data-nav="Khám phá" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400"><span class="text-xs font-semibold">Khám phá</span></button>
+        <button type="button" data-nav="Thư viện" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400"><span class="text-xs font-semibold">Thư viện</span></button>
+        <button type="button" data-nav="Cá nhân" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400"><span class="text-xs font-semibold">Cá nhân</span></button>
+      </nav>
+    </div>
+
+    <!-- ==================== SCREEN 3: FULL PLAYER OVERLAY ==================== -->
+    <div id="screenPlayer" class="hidden absolute inset-0 z-40 bg-gradient-to-b from-[#0a061c] via-[#120a2c] to-[#080514] flex flex-col px-5 safe-top pb-6 animate-slide-up">
+      <header class="flex items-center justify-between">
+        <button id="closePlayerBtn" type="button" class="w-10 h-10 rounded-full bg-white/8 flex items-center justify-center text-white">⌄</button>
+        <span class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Đang phát</span>
+        <button id="playerDlBtn" type="button" class="w-10 h-10 rounded-full bg-white/8 flex items-center justify-center text-cyan-300">↓</button>
+      </header>
+
+      <div id="playerDiscView" class="flex-1 flex flex-col items-center justify-center">
+        <div class="w-56 h-56 rounded-full p-[3px] bg-gradient-to-tr from-purple-500 via-pink-500 to-cyan-400 shadow-[0_0_45px_rgba(236,72,153,0.4)]">
+          <div id="playerDisc" class="w-full h-full rounded-full overflow-hidden relative flex items-center justify-center animate-spin-slow spin-paused">
+            <div class="w-12 h-12 rounded-full bg-[#09071a] border-2 border-white/25 z-10 flex items-center justify-center">
+              <div class="w-3.5 h-3.5 rounded-full bg-cyan-400"></div>
+            </div>
+          </div>
+        </div>
+        <canvas id="playerVisualizer" class="w-full h-12 mt-6"></canvas>
+      </div>
+
+      <div id="playerLyricsView" class="hidden flex-1 overflow-y-auto no-scrollbar glass-card rounded-3xl p-4 my-4 text-center space-y-3"></div>
+
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <h2 id="playerTitle" class="text-lg font-extrabold text-white truncate">Đêm Phố Neon</h2>
+          <p id="playerGenre" class="text-xs text-slate-400 truncate">Music Official • Vinahouse</p>
+        </div>
+        <button id="playerLikeBtn" type="button" class="w-10 h-10 rounded-full bg-white/8 flex items-center justify-center text-pink-500 text-lg">♥</button>
+      </div>
+
+      <div class="mt-3">
+        <input id="playerSeek" type="range" min="0" max="225" value="0" class="seek-range" />
+        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+          <span id="playerCurTime" class="text-cyan-300">00:00</span>
+          <span id="playerTotTime">03:45</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between mt-4 px-2">
+        <button id="shuffleBtn" type="button" class="text-xs font-bold text-slate-400 px-2 py-1">Trộn</button>
+        <button id="prevBtn" type="button" class="w-11 h-11 rounded-full bg-white/8 text-white">⏮</button>
+        <button id="playerPlayBtn" type="button" class="w-16 h-16 rounded-full cta-neon flex items-center justify-center text-white text-xl">▶</button>
+        <button id="nextBtn" type="button" class="w-11 h-11 rounded-full bg-white/8 text-white">⏭</button>
+        <button id="repeatBtn" type="button" class="text-xs font-bold text-cyan-300 px-2 py-1">Lặp: Tất cả</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/10 text-center text-[11px] font-semibold">
+        <button id="toggleLyricsBtn" type="button" class="py-1.5 rounded-xl bg-white/5 text-slate-200">Lời bài hát</button>
+        <button id="openSleepBtn" type="button" class="py-1.5 rounded-xl bg-white/5 text-slate-200">Hẹn giờ</button>
+        <button id="openQueueBtn" type="button" class="py-1.5 rounded-xl bg-white/5 text-slate-200">Danh sách</button>
+      </div>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+    <div id="adminModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5">
+      <div class="glass-card rounded-3xl p-5 w-full max-w-[350px] space-y-4 animate-pop-in">
+        <div class="flex justify-between items-center">
+          <div><h3 class="text-sm font-extrabold text-white">Xác thực Chính chủ</h3><p class="text-[11px] text-slate-400">Nhập mã bảo mật 6 số</p></div>
+          <button id="closeAdminModal" type="button" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <div id="pinBoxesContainer" class="grid grid-cols-6 gap-2">
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box h-11 w-full rounded-xl text-center text-lg font-bold text-white" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box h-11 w-full rounded-xl text-center text-lg font-bold text-white" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box h-11 w-full rounded-xl text-center text-lg font-bold text-white" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box h-11 w-full rounded-xl text-center text-lg font-bold text-white" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box h-11 w-full rounded-xl text-center text-lg font-bold text-white" />
+          <input type="password" inputmode="numeric" maxlength="1" class="pin-box h-11 w-full rounded-xl text-center text-lg font-bold text-white" />
+        </div>
+        <p id="adminError" class="hidden text-xs text-rose-400 text-center"></p>
+        <button id="adminSubmitBtn" type="button" class="cta-neon w-full py-3 rounded-full text-xs font-bold text-white">Xác nhận</button>
+      </div>
+    </div>
+
+    <div id="uploadModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="glass-card rounded-3xl p-5 w-full max-w-[360px] space-y-3 max-h-[90dvh] overflow-y-auto no-scrollbar animate-pop-in border-cyan-500/40">
+        <div class="flex justify-between items-center border-b border-white/10 pb-2">
+          <div><h3 class="text-sm font-extrabold text-white">Tải nhạc lên (Chính chủ)</h3><p class="text-[10.5px] text-cyan-300">Giữ nguyên file gốc không nén</p></div>
+          <button id="closeUploadModal" type="button" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <input id="uploadTitleInput" type="text" placeholder="Tên bài hát..." class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0d0922] border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400" />
+        <select id="uploadGenreInput" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0d0922] border border-white/15 text-xs text-white focus:outline-none">
+          <option value="Vinahouse">Vinahouse</option>
+          <option value="V-Pop Ballad">V-Pop Ballad</option>
+          <option value="EDM Remix">EDM Remix</option>
+          <option value="Lo-Fi Chill">Lo-Fi Chill</option>
+        </select>
+        <label class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border border-dashed border-pink-400/50 bg-pink-500/10 text-xs font-bold text-pink-200 cursor-pointer">
+          <span id="uploadCoverLabel">Chọn ảnh bìa đại diện (đĩa xoay)</span>
+          <input id="uploadCoverFile" type="file" accept="image/*" class="hidden" />
+        </label>
+        <label class="flex items-center justify-center px-3.5 py-2.5 rounded-2xl border border-dashed border-cyan-400/50 bg-cyan-500/10 text-xs font-bold text-cyan-200 cursor-pointer">
+          <span id="uploadFileLabel">Chọn file nhạc (.MP4 / .WAV)</span>
+          <input id="uploadAudioFile" type="file" accept="audio/*,video/mp4,.mp4,.wav" class="hidden" />
+        </label>
+        <textarea id="uploadLyricsInput" rows="3" placeholder="Lời bài hát (hỗ trợ [00:12] Lời... hoặc mỗi dòng 1 câu)" class="w-full px-3.5 py-2 rounded-2xl bg-[#0d0922] border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400"></textarea>
+        <button id="submitUploadBtn" type="button" class="cta-neon w-full py-3 rounded-full text-xs font-bold text-white">Đăng tải bài hát</button>
+      </div>
+    </div>
+
+    <div id="editProfileModal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-5">
+      <div class="glass-card rounded-3xl p-5 w-full max-w-[340px] space-y-4 animate-pop-in">
+        <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold text-white">Tùy chỉnh Avatar &amp; Tên</h3><button id="closeEditProfile" type="button" class="text-slate-400">✕</button></div>
+        <div class="flex items-center gap-3">
+          <div id="editAvatarPreview" class="w-14 h-14 rounded-full bg-[#100a28] overflow-hidden border-2 border-cyan-400 flex items-center justify-center shrink-0"></div>
+          <label class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-cyan-200 cursor-pointer">
+            Tải ảnh từ máy
+            <input id="avatarFileInput" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-300 mb-1">Tên hiển thị (1 lần/tháng)</label>
+          <input id="editNameInput" type="text" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0d0922] border border-white/15 text-xs text-white" />
+        </div>
+        <button id="saveProfileBtn" type="button" class="cta-neon w-full py-3 rounded-full text-xs font-bold text-white">Lưu thay đổi</button>
+      </div>
+    </div>
+
+    <div id="genericSheet" class="hidden absolute inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end">
+      <div class="glass-sheet w-full rounded-t-[30px] p-5 max-h-[80%] flex flex-col animate-slide-up">
+        <div class="flex justify-between items-center pb-3 border-b border-white/10">
+          <h3 id="sheetTitle" class="text-sm font-extrabold text-white">Thông tin</h3>
+          <button id="closeGenericSheet" type="button" class="text-slate-300">✕</button>
+        </div>
+        <div id="sheetBody" class="flex-1 overflow-y-auto no-scrollbar py-3 text-xs text-slate-300 space-y-2.5"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-[60] opacity-0 transition-all duration-300 w-max max-w-[90%]">
+      <div class="px-4 py-2 rounded-full bg-[#150e34]/95 border border-cyan-400/50 text-xs font-semibold text-white shadow-xl" id="toastText"></div>
+    </div>
+  </div>
+
+  <script>
+    const OWNER_PIN = '312004';
+    const SUPABASE_CONFIG = {
+      url: 'https://xbhkljjdqbuhlqvkeign.supabase.co',
+      publishableKey: 'sb_publishable_VCogJVBag0fAb2MiEb9BKA_WbX3LM8t',
+      bucket: 'music',
+      table: 'tracks'
+    };
+
+    const state = {
+      isOwner: localStorage.getItem('mo_is_owner') === 'true',
+      authMode: 'login',
+      name: localStorage.getItem('mo_profile_name') || 'Chính Chủ VIP',
+      avatarUrl: localStorage.getItem('mo_profile_avatar_url') || '',
+      lastNameMonth: localStorage.getItem('mo_profile_name_last_month') || '',
+      nav: 'Trang chủ',
+      chart: 'vn',
+      libTab: 'liked',
+      trackIndex: 0,
+      isPlaying: false,
+      elapsed: 0,
+      shuffle: false,
+      repeat: 'all',
+      lyricsOpen: false,
+      eqPreset: 'Vinahouse'
+    };
+
+    const tracks = [
+      { id: 1, title: 'Đêm Phố Neon', genre: 'Vinahouse', chart: 'vn', durationSec: 225, durationStr: '03:45', gradient: 'linear-gradient(135deg,#7e22ce,#ec4899,#06b6d4)', liked: true, downloaded: true, lyrics: [{ t: 0, text: 'Ánh đèn đêm nay bừng sáng trên từng con phố...' }, { t: 15, text: 'Nhịp bass vang lên cuốn hết mọi âu lo' }, { t: 35, text: 'Music Official — vang mãi khúc ca ngân vang' }] },
+      { id: 2, title: 'Gió Về Qua Phố', genre: 'V-Pop Ballad', chart: 'vn', durationSec: 252, durationStr: '04:12', gradient: 'linear-gradient(135deg,#1d4ed8,#6d28d9,#db2777)', liked: true, downloaded: true, lyrics: [{ t: 0, text: 'Cơn gió nhẹ bay qua hàng cây cuối chiều...' }, { t: 20, text: 'Phố lên đèn vàng, lòng bỗng thấy bình yên' }] },
+      { id: 3, title: 'Nhịp Đập 128 BPM', genre: 'EDM Remix', chart: 'remix', durationSec: 208, durationStr: '03:28', gradient: 'linear-gradient(135deg,#0891b2,#4f46e5,#9333ea)', liked: false, downloaded: true, lyrics: [{ t: 0, text: 'Ba, hai, một — bùng nổ năng lượng đêm nay!' }] },
+      { id: 4, title: 'Mưa Rơi Phố Vắng', genre: 'Lo-Fi Chill', chart: 'chill', durationSec: 238, durationStr: '03:58', gradient: 'linear-gradient(135deg,#0f766e,#0284c7,#6366f1)', liked: true, downloaded: false, lyrics: [{ t: 0, text: 'Tí tách giọt mưa rơi bên khung cửa kính...' }] }
+    ];
+    const playlists = [
+      { id: 'p1', name: 'Vinahouse Quẩy Đêm', count: 3, gradient: 'linear-gradient(135deg,#9333ea,#ec4899)' },
+      { id: 'p2', name: 'Chill Mưa Đêm Khuya', count: 2, gradient: 'linear-gradient(135deg,#06b6d4,#4f46e5)' }
+    ];
+
+    const realAudio = document.getElementById('realAudioPlayer');
+    let timer = null, toastTimer = null;
+    let draftUploadAudioUrl = '', draftUploadCoverUrl = '';
+
+    function fmt(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`; }
+    function curTrack() { return tracks[state.trackIndex] || tracks[0]; }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('opacity-0'); el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.add('opacity-0'); el.classList.remove('opacity-100'); }, 2200);
     }
-  }
 
-  // Create Screen Interactive Helpers
-  function selectModeTab(el) {
-    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
-    el.classList.add('active');
-  }
+    function parseLyrics(raw) {
+      const lines = (raw || '').split('\n').map(s => s.trim()).filter(Boolean);
+      return lines.map((line, i) => {
+        const m = line.match(/^\[(\d{1,2}):(\d{2})\]\s*(.*)$/);
+        if (m) return { t: Number(m[1]) * 60 + Number(m[2]), text: m[3] || '...' };
+        return { t: i * 12, text: line };
+      });
+    }
 
-  function toggleSwitch(el) {
-    el.classList.toggle('on');
-  }
+    function loginWithGoogleSupabase() {
+      const redirectTo = encodeURIComponent(window.location.origin + window.location.pathname);
+      const authUrl = `${SUPABASE_CONFIG.url}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+      showToast('Đang chuyển sang Google...');
+      window.location.href = authUrl;
+    }
 
-  function appendTag(tag) {
-    const box = document.getElementById('create-lyrics');
-    box.value += (box.value && !box.value.endsWith('
-') ? '
-' : '') + tag;
-    analyzePromptInput();
-  }
-
-  function insertSampleLyrics() {
-    document.getElementById('create-lyrics').value =
-      "[Lời 1]\nGió núi sương mờ buông lơi chiều nay\nEm bước qua cầu nghe tiếng sáo bay\n[Điệp khúc]\nDù cho nhân gian đổi thay từng ngày\nAnh vẫn giữ trọn giai điệu nơi đây\n[Drop]\nVinaHouse 135 BPM bass căng cực cháy!";
-    analyzePromptInput();
-    showToast('✨ Đã chèn lời bài hát mẫu!');
-  }
-
-  function pasteSamplePrompt() {
-    document.getElementById('create-lyrics').value =
-      "Tạo bản phối Hard VinaHouse 180BPM kết hợp sáo trúc và đàn tranh, bass cực căng, giọng nữ nội lực";
-    document.getElementById('create-styles').value = "VinaHouse, 180BPM, Sáo trúc, Đàn tranh, Bass căng, Giọng nữ";
-    analyzePromptInput();
-    showToast('📋 Đã dán & tự nhận diện 180 BPM!');
-  }
-
-  function quickPreset(styleStr, titleHint) {
-    document.getElementById('create-styles').value = styleStr;
-    document.getElementById('custom-song-title').value = titleHint;
-    analyzePromptInput();
-    goScreen('screen-create');
-  }
-
-  function clearStyles() {
-    document.getElementById('create-styles').value = '';
-    document.querySelectorAll('#style-chips .chip').forEach(c => c.classList.remove('selected'));
-    analyzePromptInput();
-  }
-
-  function toggleStyleChip(el) {
-    el.classList.toggle('selected');
-    const styleName = el.dataset.style;
-    const box = document.getElementById('create-styles');
-    let parts = box.value.split(',').map(s => s.trim()).filter(Boolean);
-
-    if (el.classList.contains('selected')) {
-      if (!parts.some(p => p.toLowerCase() === styleName.toLowerCase())) {
-        parts.push(styleName);
+    async function checkSupabaseGoogleSession() {
+      const hash = window.location.hash || '';
+      const search = window.location.search || '';
+      if (search.includes('error=')) {
+        showToast('Google chưa bật trên Supabase — dùng tài khoản thường nhé');
+        return false;
       }
-    } else {
-      parts = parts.filter(p => p.toLowerCase() !== styleName.toLowerCase());
-    }
-    box.value = parts.join(', ');
-    analyzePromptInput();
-  }
-
-  function setVocalGender(g) {
-    detectedMeta.vocal = g;
-    document.getElementById('vocal-male').classList.toggle('active', g === 'Nam');
-    document.getElementById('vocal-female').classList.toggle('active', g === 'Nữ');
-    analyzePromptInput(true);
-  }
-
-  // Smart Prompt & BPM Auto-Detection Engine
-  function analyzePromptInput(skipVocalSync = false) {
-    const combined = (
-      (document.getElementById('create-lyrics')?.value || '') + ' ' +
-      (document.getElementById('create-styles')?.value || '')
-    );
-    const lower = combined.toLowerCase();
-
-    // Detect BPM (supports 132BPM, 180 BPM, nhịp 145, 95bpm...)
-    let bpm = 135;
-    const bpmMatch = combined.match(/(?:nhịp\s*)?(\d{2,3})\s*bpm/i) || combined.match(/nhịp\s*(\d{2,3})/i);
-    if (bpmMatch) {
-      const parsed = parseInt(bpmMatch[1], 10);
-      if (parsed >= 50 && parsed <= 260) bpm = parsed;
-    }
-
-    // Detect Genre
-    let genre = 'VinaHouse';
-    if (lower.includes('ballad')) genre = 'Pop Ballad';
-    else if (lower.includes('lofi')) genre = 'Lofi Chill';
-    else if (lower.includes('future bass')) genre = 'Future Bass';
-    else if (lower.includes('edm')) genre = 'Melodic EDM';
-    else if (lower.includes('c-pop') || lower.includes('cổ phong')) genre = 'C-Pop Remix';
-    else if (lower.includes('vinahouse')) genre = 'VinaHouse';
-
-    // Detect Instruments
-    const insts = [];
-    if (lower.includes('sáo')) insts.push('Sáo trúc');
-    if (lower.includes('đàn tranh')) insts.push('Đàn tranh');
-    if (lower.includes('piano')) insts.push('Piano');
-    if (lower.includes('guitar')) insts.push('Guitar');
-    if (lower.includes('bass')) insts.push('Bass căng');
-
-    // Detect Vocal Gender
-    let vocal = detectedMeta.vocal;
-    if (!skipVocalSync) {
-      if (lower.includes('giọng nam') || lower.includes('male')) {
-        vocal = 'Nam';
-        document.getElementById('vocal-male').classList.add('active');
-        document.getElementById('vocal-female').classList.remove('active');
-      } else if (lower.includes('giọng nữ') || lower.includes('female')) {
-        vocal = 'Nữ';
-        document.getElementById('vocal-female').classList.add('active');
-        document.getElementById('vocal-male').classList.remove('active');
+      const match = hash.match(/access_token=([^&]+)/);
+      if (!match) return false;
+      const accessToken = decodeURIComponent(match[1]);
+      try {
+        const res = await fetch(`${SUPABASE_CONFIG.url}/auth/v1/user`, {
+          headers: {
+            'apikey': SUPABASE_CONFIG.publishableKey,
+            'Authorization': `Bearer ${accessToken}`
+          }
+        });
+        if (!res.ok) return false;
+        const user = await res.json();
+        const meta = user.user_metadata || {};
+        state.name = meta.full_name || meta.name || user.email || 'Thành viên Google';
+        if (meta.avatar_url) {
+          state.avatarUrl = meta.avatar_url;
+          try { localStorage.setItem('mo_profile_avatar_url', state.avatarUrl); } catch (e) {}
+        }
+        try { localStorage.setItem('mo_profile_name', state.name); } catch (e) {}
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        enterApp(false);
+        showToast(`Xin chào ${state.name}!`);
+        return true;
+      } catch (e) {
+        return false;
       }
     }
 
-    // Sync style chip highlights
-    document.querySelectorAll('#style-chips .chip').forEach(chip => {
-      const s = chip.dataset.style.toLowerCase();
-      chip.classList.toggle('selected', lower.includes(s));
+    async function uploadFileToSupabase(file, folder) {
+      const safeName = `${folder}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const uploadUrl = `${SUPABASE_CONFIG.url}/storage/v1/object/${SUPABASE_CONFIG.bucket}/${safeName}`;
+      const res = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_CONFIG.publishableKey,
+          'Authorization': `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+          'Content-Type': file.type || 'application/octet-stream',
+          'x-upsert': 'true'
+        },
+        body: file
+      });
+      if (!res.ok) throw new Error(`Storage upload failed (${res.status})`);
+      return `${SUPABASE_CONFIG.url}/storage/v1/object/public/${SUPABASE_CONFIG.bucket}/${safeName}`;
+    }
+
+    async function saveTrackMetadataToSupabase(trackPayload) {
+      const dbUrl = `${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}`;
+      const res = await fetch(dbUrl, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_CONFIG.publishableKey,
+          'Authorization': `Bearer ${SUPABASE_CONFIG.publishableKey}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=representation'
+        },
+        body: JSON.stringify(trackPayload)
+      });
+      if (!res.ok) throw new Error(`DB insert failed (${res.status})`);
+      return res.json();
+    }
+
+    async function loadCloudTracksFromSupabase() {
+      try {
+        const dbUrl = `${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?select=*&order=created_at.desc`;
+        const res = await fetch(dbUrl, {
+          headers: {
+            'apikey': SUPABASE_CONFIG.publishableKey,
+            'Authorization': `Bearer ${SUPABASE_CONFIG.publishableKey}`
+          }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        rows.forEach((row) => {
+          if (!row || !row.title) return;
+          const exists = tracks.some((t) => t.title === row.title && t.audioUrl === row.audio_url);
+          if (!exists) {
+            tracks.unshift({
+              id: row.id || Date.now() + Math.random(),
+              title: row.title,
+              genre: row.genre || 'Vinahouse',
+              chart: 'vn',
+              durationSec: 215,
+              durationStr: '03:35',
+              gradient: 'linear-gradient(135deg,#06b6d4,#9333ea,#ec4899)',
+              liked: false,
+              downloaded: false,
+              audioUrl: row.audio_url || '',
+              coverUrl: row.cover_url || '',
+              lyrics: Array.isArray(row.lyrics) ? row.lyrics : []
+            });
+          }
+        });
+        renderAll();
+      } catch (err) {}
+    }
+
+    function enterApp(isOwner) {
+      state.isOwner = isOwner;
+      try { localStorage.setItem('mo_is_owner', String(isOwner)); } catch (e) {}
+      document.getElementById('screenLogin').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('ownerBadge').classList.toggle('hidden', !isOwner);
+      document.getElementById('openUploadBtn').classList.toggle('hidden', !isOwner);
+      document.getElementById('profileIdText').textContent = isOwner ? 'ID: #MO-312004 • Đã xác thực' : 'Thành viên Music Official';
+      switchNav('Trang chủ');
+      renderAll();
+    }
+
+    function switchNav(tab) {
+      state.nav = tab;
+      document.getElementById('viewHome').classList.toggle('hidden', tab !== 'Trang chủ');
+      document.getElementById('viewExplore').classList.toggle('hidden', tab !== 'Khám phá');
+      document.getElementById('viewLibrary').classList.toggle('hidden', tab !== 'Thư viện');
+      document.getElementById('viewProfile').classList.toggle('hidden', tab !== 'Cá nhân');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.getAttribute('data-nav') === tab;
+        b.className = `nav-btn flex flex-col items-center gap-0.5 ${active ? 'text-pink-400' : 'text-slate-400'}`;
+      });
+    }
+
+    function playTrack(idx, toggleSame = true) {
+      if (state.trackIndex === idx && toggleSame) { togglePlay(); return; }
+      state.trackIndex = idx;
+      state.elapsed = 0;
+      state.isPlaying = true;
+      const t = curTrack();
+      if (t.audioUrl) { realAudio.src = t.audioUrl; realAudio.play().catch(() => {}); }
+      else { realAudio.pause(); realAudio.removeAttribute('src'); }
+      startProg();
+      renderAll();
+    }
+
+    function togglePlay() {
+      state.isPlaying = !state.isPlaying;
+      const t = curTrack();
+      if (t.audioUrl) { if (state.isPlaying) realAudio.play().catch(() => {}); else realAudio.pause(); }
+      if (state.isPlaying) startProg(); else clearInterval(timer);
+      renderAll();
+    }
+
+    function startProg() {
+      clearInterval(timer);
+      timer = setInterval(() => {
+        if (!state.isPlaying) return;
+        const t = curTrack();
+        if (t.audioUrl && !isNaN(realAudio.currentTime)) {
+          state.elapsed = Math.floor(realAudio.currentTime);
+          if (realAudio.duration) t.durationSec = Math.floor(realAudio.duration);
+        } else {
+          state.elapsed += 1;
+        }
+        if (state.elapsed >= t.durationSec) { nextTrack(); return; }
+        syncPlayerUI();
+      }, 1000);
+    }
+
+    function nextTrack() {
+      const idx = state.shuffle ? Math.floor(Math.random() * tracks.length) : (state.trackIndex + 1) % tracks.length;
+      playTrack(idx, false);
+    }
+
+    function coverHtml(t, sizeCls = 'w-11 h-11 rounded-xl') {
+      if (t.coverUrl) return `<img src="${t.coverUrl}" class="${sizeCls} object-cover shrink-0 border border-white/15" />`;
+      return `<div class="${sizeCls} shrink-0 border border-white/15" style="background:${t.gradient}"></div>`;
+    }
+
+    function syncPlayerUI() {
+      const t = curTrack();
+      const pct = Math.min(100, (state.elapsed / Math.max(1, t.durationSec)) * 100);
+      document.getElementById('miniTitle').textContent = t.title;
+      document.getElementById('miniMeta').textContent = `${t.genre} • ${fmt(state.elapsed)}`;
+      document.getElementById('miniProg').style.width = `${pct}%`;
+      document.getElementById('playerTitle').textContent = t.title;
+      document.getElementById('playerGenre').textContent = `Music Official • ${t.genre}`;
+      document.getElementById('playerCurTime').textContent = fmt(state.elapsed);
+      document.getElementById('playerTotTime').textContent = fmt(t.durationSec);
+      document.getElementById('playerSeek').max = t.durationSec;
+      document.getElementById('playerSeek').value = state.elapsed;
+      const lines = document.querySelectorAll('#playerLyricsView .lyric-line');
+      if (lines.length) {
+        let activeIdx = 0;
+        t.lyrics.forEach((l, i) => { if (state.elapsed >= l.t) activeIdx = i; });
+        lines.forEach((el, i) => el.classList.toggle('lyric-active', i === activeIdx));
+      }
+    }
+
+    function renderTrackRow(t, idx) {
+      const playing = state.trackIndex === idx && state.isPlaying;
+      return `<div class="flex items-center gap-3 p-2.5 rounded-2xl ${playing ? 'bg-purple-500/20 border-pink-400/50' : 'bg-white/[0.04] border-white/10'} border">
+        <button type="button" data-play-idx="${idx}" class="shrink-0">${coverHtml(t)}</button>
+        <div data-play-idx="${idx}" class="min-w-0 flex-1 cursor-pointer">
+          <p class="text-xs font-bold text-white truncate">${t.title}</p>
+          <p class="text-[10.5px] text-slate-400 truncate">${t.genre} • ${t.durationStr}</p>
+        </div>
+        <button type="button" data-like-idx="${idx}" class="text-sm px-1.5 ${t.liked ? 'text-pink-500' : 'text-slate-500'}">♥</button>
+      </div>`;
+    }
+
+    function renderAll() {
+      const t = curTrack();
+      document.getElementById('homeNewRow').innerHTML = tracks.map((x, i) => `<button type="button" data-play-idx="${i}" class="shrink-0 w-[112px] text-left">${coverHtml(x, 'w-[112px] h-[112px] rounded-2xl')}<p class="text-xs font-bold text-white truncate mt-1.5">${x.title}</p><p class="text-[10px] text-slate-400 truncate">${x.genre}</p></button>`).join('');
+      document.getElementById('homeTrackList').innerHTML = tracks.map((x, i) => renderTrackRow(x, i)).join('');
+      const q = (document.getElementById('exploreSearchInput').value || '').toLowerCase();
+      document.getElementById('exploreTrackList').innerHTML = tracks.map((x, i) => ({ x, i })).filter(({ x }) => (!q || x.title.toLowerCase().includes(q) || x.genre.toLowerCase().includes(q)) && (q || x.chart === state.chart)).map(({ x, i }) => renderTrackRow(x, i)).join('');
+      if (state.libTab === 'playlists') {
+        document.getElementById('libraryList').innerHTML = playlists.map(p => `<div class="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.04] border border-white/10"><div class="w-12 h-12 rounded-xl" style="background:${p.gradient}"></div><div><p class="text-xs font-bold text-white">${p.name}</p><p class="text-[10.5px] text-cyan-300">${p.count} bài hát</p></div></div>`).join('');
+      } else {
+        const list = tracks.map((x, i) => ({ x, i })).filter(({ x }) => state.libTab === 'liked' ? x.liked : state.libTab === 'downloaded' ? x.downloaded : true);
+        document.getElementById('libraryList').innerHTML = list.map(({ x, i }) => renderTrackRow(x, i)).join('');
+      }
+      document.getElementById('statLiked').textContent = tracks.filter(x => x.liked).length;
+      document.getElementById('statPl').textContent = playlists.length;
+      document.getElementById('statDl').textContent = tracks.filter(x => x.downloaded).length;
+      document.getElementById('profileNameText').textContent = state.name;
+      const avHtml = state.avatarUrl ? `<img src="${state.avatarUrl}" class="w-full h-full object-cover" />` : `<span class="text-xl text-cyan-300">●</span>`;
+      document.getElementById('profileAvatarFrame').innerHTML = avHtml;
+      document.getElementById('editAvatarPreview').innerHTML = avHtml;
+      const disc = document.getElementById('playerDisc');
+      disc.style.background = t.coverUrl ? `url('${t.coverUrl}') center/cover no-repeat` : t.gradient;
+      disc.classList.toggle('spin-paused', !state.isPlaying);
+      document.getElementById('miniCover').style.background = t.coverUrl ? `url('${t.coverUrl}') center/cover no-repeat` : t.gradient;
+      document.getElementById('miniCover').classList.toggle('spin-paused', !state.isPlaying);
+      document.getElementById('miniPlayIcon').innerHTML = state.isPlaying ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+      document.getElementById('playerPlayBtn').textContent = state.isPlaying ? '⏸' : '▶';
+      document.getElementById('playerLyricsView').innerHTML = (t.lyrics || []).map(l => `<p data-lyric-t="${l.t}" class="lyric-line text-sm text-slate-400 cursor-pointer">${l.text}</p>`).join('');
+      syncPlayerUI();
+    }
+
+    document.getElementById('tabLogin').addEventListener('click', () => { state.authMode = 'login'; document.getElementById('regNameGroup').classList.add('hidden'); document.getElementById('loginOptionsRow').classList.remove('hidden'); document.getElementById('authSubmitBtn').textContent = 'Đăng nhập'; });
+    document.getElementById('tabRegister').addEventListener('click', () => { state.authMode = 'register'; document.getElementById('regNameGroup').classList.remove('hidden'); document.getElementById('loginOptionsRow').classList.add('hidden'); document.getElementById('authSubmitBtn').textContent = 'Đăng ký ngay'; });
+    document.getElementById('togglePwBtn').addEventListener('click', () => { const i = document.getElementById('passwordInput'); i.type = i.type === 'password' ? 'text' : 'password'; });
+    document.getElementById('forgotBtn').addEventListener('click', () => showToast('Đã gửi mã khôi phục mật khẩu!'));
+    document.getElementById('authForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (document.getElementById('accountInput').value.trim().length < 3) { showToast('Vui lòng nhập tài khoản hoặc SĐT'); return; }
+      enterApp(false);
+    });
+    document.querySelectorAll('[data-social]').forEach(b => b.addEventListener('click', () => {
+      const provider = b.getAttribute('data-social');
+      if (provider === 'Google') loginWithGoogleSupabase();
+      else enterApp(false);
+    }));
+
+    const adminModal = document.getElementById('adminModal');
+    const pinBoxes = Array.from(document.querySelectorAll('.pin-box'));
+    document.getElementById('adminToggleBtn').addEventListener('click', () => { pinBoxes.forEach(b => b.value = ''); adminModal.classList.remove('hidden'); pinBoxes[0].focus(); });
+    document.getElementById('closeAdminModal').addEventListener('click', () => adminModal.classList.add('hidden'));
+    function verifyPin() {
+      const val = pinBoxes.map(b => b.value).join('');
+      if (val === OWNER_PIN) { adminModal.classList.add('hidden'); enterApp(true); showToast('Xác thực Chính chủ thành công!'); }
+      else { document.getElementById('adminError').textContent = 'Mã bảo mật không đúng'; document.getElementById('adminError').classList.remove('hidden'); document.getElementById('pinBoxesContainer').classList.add('animate-shake'); setTimeout(() => { document.getElementById('pinBoxesContainer').classList.remove('animate-shake'); pinBoxes.forEach(b => b.value = ''); pinBoxes[0].focus(); }, 380); }
+    }
+    pinBoxes.forEach((b, i) => b.addEventListener('input', () => { if (b.value && i < 5) pinBoxes[i + 1].focus(); if (pinBoxes.map(x => x.value).join('').length === 6) verifyPin(); }));
+    document.getElementById('adminSubmitBtn').addEventListener('click', verifyPin);
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchNav(b.getAttribute('data-nav'))));
+    document.querySelectorAll('[data-go-nav]').forEach(b => b.addEventListener('click', () => switchNav(b.getAttribute('data-go-nav'))));
+    document.getElementById('homeSearchBtn').addEventListener('click', () => switchNav('Khám phá'));
+    document.getElementById('exploreSearchInput').addEventListener('input', renderAll);
+    document.querySelectorAll('.chart-tab').forEach(b => b.addEventListener('click', () => { state.chart = b.getAttribute('data-chart'); renderAll(); }));
+    document.querySelectorAll('.lib-tab').forEach(b => b.addEventListener('click', () => { state.libTab = b.getAttribute('data-libtab'); renderAll(); }));
+    document.getElementById('openCreatePlBtn').addEventListener('click', () => { playlists.unshift({ id: 'p' + Date.now(), name: 'Playlist Mới #' + (playlists.length + 1), count: 0, gradient: 'linear-gradient(135deg,#f59e0b,#ec4899)' }); state.libTab = 'playlists'; renderAll(); showToast('Đã tạo playlist mới'); });
+    document.getElementById('heroPlayBtn').addEventListener('click', () => playTrack(0, false));
+    document.getElementById('miniPlayBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePlay(); });
+    document.getElementById('miniNextBtn').addEventListener('click', (e) => { e.stopPropagation(); nextTrack(); });
+    document.getElementById('miniPlayerBar').addEventListener('click', () => document.getElementById('screenPlayer').classList.remove('hidden'));
+    document.getElementById('closePlayerBtn').addEventListener('click', () => document.getElementById('screenPlayer').classList.add('hidden'));
+    document.getElementById('playerPlayBtn').addEventListener('click', togglePlay);
+    document.getElementById('nextBtn').addEventListener('click', nextTrack);
+    document.getElementById('prevBtn').addEventListener('click', () => playTrack((state.trackIndex - 1 + tracks.length) % tracks.length, false));
+    document.getElementById('playerLikeBtn').addEventListener('click', () => { curTrack().liked = !curTrack().liked; renderAll(); });
+    document.getElementById('playerDlBtn').addEventListener('click', () => { curTrack().downloaded = true; renderAll(); showToast('Đã tải xuống bản WAV'); });
+    document.getElementById('playerSeek').addEventListener('input', (e) => { state.elapsed = Number(e.target.value); if (curTrack().audioUrl) realAudio.currentTime = state.elapsed; syncPlayerUI(); });
+    document.getElementById('toggleLyricsBtn').addEventListener('click', () => { state.lyricsOpen = !state.lyricsOpen; document.getElementById('playerDiscView').classList.toggle('hidden', state.lyricsOpen); document.getElementById('playerLyricsView').classList.toggle('hidden', !state.lyricsOpen); });
+    document.getElementById('shuffleBtn').addEventListener('click', () => { state.shuffle = !state.shuffle; showToast(state.shuffle ? 'Đã bật trộn bài' : 'Đã tắt trộn bài'); });
+    document.getElementById('repeatBtn').addEventListener('click', () => { state.repeat = state.repeat === 'all' ? 'one' : 'all'; document.getElementById('repeatBtn').textContent = state.repeat === 'one' ? 'Lặp: 1 bài' : 'Lặp: Tất cả'; });
+
+    document.addEventListener('click', (e) => {
+      const p = e.target.closest('[data-play-idx]');
+      if (p) { playTrack(Number(p.getAttribute('data-play-idx')), true); return; }
+      const l = e.target.closest('[data-like-idx]');
+      if (l) { const i = Number(l.getAttribute('data-like-idx')); tracks[i].liked = !tracks[i].liked; renderAll(); return; }
+      const ly = e.target.closest('[data-lyric-t]');
+      if (ly) { state.elapsed = Number(ly.getAttribute('data-lyric-t')); syncPlayerUI(); }
     });
 
-    detectedMeta = {
-      bpm,
-      genre,
-      instrument: insts.length ? insts.join(' + ') : 'Synth Studio',
-      vocal
-    };
+    const uploadModal = document.getElementById('uploadModal');
+    let draftUploadAudioFile = null;
+    let draftUploadCoverFile = null;
 
-    const tagsEl = document.getElementById('detected-tags');
-    if (tagsEl) {
-      tagsEl.innerHTML = `
-        <span class="detect-badge">⚡ ${detectedMeta.bpm} BPM</span>
-        <span class="detect-badge">🎵 ${detectedMeta.genre}</span>
-        <span class="detect-badge">🎶 ${detectedMeta.instrument}</span>
-        <span class="detect-badge">🎤 Giọng ${detectedMeta.vocal}</span>
-      `;
-    }
-  }
+    document.getElementById('openUploadBtn').addEventListener('click', () => uploadModal.classList.remove('hidden'));
+    document.getElementById('closeUploadModal').addEventListener('click', () => uploadModal.classList.add('hidden'));
+    document.getElementById('uploadCoverFile').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      draftUploadCoverFile = f;
+      draftUploadCoverUrl = URL.createObjectURL(f);
+      document.getElementById('uploadCoverLabel').textContent = f.name;
+    });
+    document.getElementById('uploadAudioFile').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      draftUploadAudioFile = f;
+      draftUploadAudioUrl = URL.createObjectURL(f);
+      document.getElementById('uploadFileLabel').textContent = f.name;
+    });
+    document.getElementById('submitUploadBtn').addEventListener('click', async () => {
+      const title = document.getElementById('uploadTitleInput').value.trim();
+      const genre = document.getElementById('uploadGenreInput').value;
+      const lyricsParsed = parseLyrics(document.getElementById('uploadLyricsInput').value);
+      if (title.length < 2) { showToast('Vui lòng nhập tên bài hát'); return; }
 
-  // Generate AI Track Flow
-  function startGeneration() {
-    if (appState.credits < 2) {
-      showToast('⚠️ Bạn không đủ tín dụng! Vui lòng nạp thêm ⚡');
-      goScreen('screen-pricing');
-      return;
-    }
+      let finalAudioUrl = draftUploadAudioUrl;
+      let finalCoverUrl = draftUploadCoverUrl;
+      let uploadedCloud = false;
 
-    analyzePromptInput();
-    appState.credits -= 2;
-    saveState();
-
-    const overlay = document.getElementById('gen-overlay');
-    const fill = document.getElementById('gen-progress-fill');
-    const pct = document.getElementById('gen-percent');
-    const sub = document.getElementById('gen-status-sub');
-    overlay.classList.add('active');
-
-    let progress = 0;
-    const steps = [
-      'Đang phân tích Prompt & khóa nhịp ' + detectedMeta.bpm + ' BPM...',
-      'Tổng hợp nhạc cụ ' + detectedMeta.instrument + '...',
-      'Render giọng hát AI (' + detectedMeta.vocal + ') & hòa âm...',
-      'Mastering Hi-Fi 48kHz hoàn tất!'
-    ];
-
-    const timer = setInterval(() => {
-      progress += 5;
-      fill.style.width = progress + '%';
-      pct.textContent = progress + '%';
-      sub.textContent = steps[Math.min(3, Math.floor(progress / 26))];
-
-      if (progress >= 100) {
-        clearInterval(timer);
-        setTimeout(() => {
-          overlay.classList.remove('active');
-          finalizeNewTrack();
-        }, 250);
+      showToast('Đang tải nhạc lên đám mây...');
+      try {
+        if (draftUploadAudioFile) {
+          finalAudioUrl = await uploadFileToSupabase(draftUploadAudioFile, 'audio');
+          uploadedCloud = true;
+        }
+        if (draftUploadCoverFile) {
+          finalCoverUrl = await uploadFileToSupabase(draftUploadCoverFile, 'covers');
+        }
+        if (finalAudioUrl) {
+          await saveTrackMetadataToSupabase({
+            title,
+            genre,
+            audio_url: finalAudioUrl,
+            cover_url: finalCoverUrl || '',
+            lyrics: lyricsParsed
+          });
+        }
+      } catch (err) {
+        uploadedCloud = false;
       }
-    }, 90);
-  }
 
-  function finalizeNewTrack() {
-    const customTitle = (document.getElementById('custom-song-title')?.value || '').trim();
-    const stylesVal = (document.getElementById('create-styles')?.value || '').trim() ||
-      `${detectedMeta.genre}, ${detectedMeta.instrument}, ${detectedMeta.bpm} BPM`;
-    const lyricsVal = (document.getElementById('create-lyrics')?.value || '').trim();
+      tracks.unshift({
+        id: Date.now(),
+        title,
+        genre,
+        chart: 'vn',
+        durationSec: 215,
+        durationStr: '03:35',
+        gradient: 'linear-gradient(135deg,#06b6d4,#9333ea,#ec4899)',
+        liked: false,
+        downloaded: false,
+        audioUrl: finalAudioUrl,
+        coverUrl: finalCoverUrl,
+        lyrics: lyricsParsed
+      });
+      draftUploadAudioUrl = '';
+      draftUploadCoverUrl = '';
+      draftUploadAudioFile = null;
+      draftUploadCoverFile = null;
+      uploadModal.classList.add('hidden');
+      renderAll();
+      showToast(uploadedCloud
+        ? `Đã đăng tải "${title}" lên đám mây!`
+        : `Đã thêm "${title}" (máy cục bộ — kiểm tra bucket "music" Public trên Supabase)`);
+    });
 
-    const gradients = [
-      'linear-gradient(135deg, #7c3aed, #ec4899)',
-      'linear-gradient(135deg, #0284c7, #8b5cf6)',
-      'linear-gradient(135deg, #db2777, #f59e0b)'
-    ];
-
-    const newTrack = {
-      id: 't_' + Date.now(),
-      title: customTitle || `${detectedMeta.genre} AI (${detectedMeta.bpm} BPM)`,
-      style: stylesVal,
-      bpm: detectedMeta.bpm,
-      duration: 185,
-      icon: '🔥',
-      color: gradients[appState.tracks.length % gradients.length],
-      fav: true,
-      lyrics: lyricsVal || '[Bản phối AI tự động]'
-    };
-
-    appState.tracks.unshift(newTrack);
-    currentTrackIndex = 0;
-    saveState();
-
-    playTrackAt(0, true);
-    showToast('🎉 Đã tạo xong bài hát mới (-2 ⚡)!');
-  }
-
-  function remixCurrentTrack() {
-    remixTrackAt(currentTrackIndex);
-  }
-
-  function remixTrackAt(idx) {
-    const t = appState.tracks[idx];
-    if (!t) return;
-    document.getElementById('create-styles').value = `${t.style}, ${t.bpm} BPM`;
-    document.getElementById('create-lyrics').value = t.lyrics || '';
-    document.getElementById('custom-song-title').value = t.title + ' (Remix)';
-    analyzePromptInput();
-    goScreen('screen-create');
-    showToast('✨ Đã nạp thông số để Remix bài hát!');
-  }
-
-  // Real Web Audio API Synthesizer Playback
-  function ensureAudioCtx() {
-    if (!audioCtx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioContext();
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-  }
-
-  function triggerSynthBeat(bpm, step) {
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-
-    // Kick drum on every quarter note (steps 0, 2, 4, 6)
-    if (step % 2 === 0) {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      const startFreq = bassBoost ? 145 : 115;
-      const endFreq = bassBoost ? 38 : 48;
-      osc.frequency.setValueAtTime(startFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.14);
-
-      gain.gain.setValueAtTime(bassBoost ? 0.55 : 0.35, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.23);
-    }
-
-    // Off-beat bass / flute lead note
-    const scale = [220, 261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 392.00];
-    const freq = scale[(step + currentTrackIndex) % scale.length];
-
-    const leadOsc = audioCtx.createOscillator();
-    const leadGain = audioCtx.createGain();
-    leadOsc.type = step % 2 === 1 ? 'triangle' : 'sine';
-    leadOsc.frequency.setValueAtTime(step % 2 === 1 ? freq : freq * 0.5, now);
-
-    leadGain.gain.setValueAtTime(0.11, now);
-    leadGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-
-    leadOsc.connect(leadGain);
-    leadGain.connect(audioCtx.destination);
-    leadOsc.start(now);
-    leadOsc.stop(now + 0.19);
-  }
-
-  function syncPlayerUI() {
-    const t = appState.tracks[currentTrackIndex] || appState.tracks[0];
-    if (!t) return;
-
-    document.getElementById('player-title').textContent = t.title;
-    document.getElementById('player-meta').textContent = `${t.bpm} BPM • ${t.style}`;
-    document.getElementById('player-cover-icon').textContent = t.icon;
-    document.getElementById('time-total').textContent = formatTime(t.duration);
-
-    document.getElementById('mini-title').textContent = t.title;
-    document.getElementById('mini-meta').textContent = `${t.bpm} BPM • ${t.style}`;
-    document.getElementById('mini-cover').textContent = t.icon;
-    document.getElementById('mini-cover').style.background = t.color;
-
-    const btnIcon = isPlaying ? '⏸️' : '▶️';
-    document.getElementById('main-play-btn').textContent = btnIcon;
-    document.getElementById('mini-play-btn').textContent = btnIcon;
-    document.getElementById('vinyl-disc').classList.toggle('spinning', isPlaying);
-  }
-
-  function playTrackAt(idx, openFullScreen) {
-    if (currentTrackIndex === idx && isPlaying && !openFullScreen) {
-      stopAudio();
-      return;
-    }
-    currentTrackIndex = idx;
-    currentSec = 0;
-    startAudio();
-    if (openFullScreen) {
-      goScreen('screen-player');
-    } else {
-      renderHomeTracks();
-      renderLibrary();
-    }
-  }
-
-  function startAudio() {
-    ensureAudioCtx();
-    clearInterval(beatTimer);
-    clearInterval(progressTimer);
-    isPlaying = true;
-    stepIndex = 0;
-
-    const t = appState.tracks[currentTrackIndex] || appState.tracks[0];
-    const eighthMs = (60 / (t.bpm || 135) / 2) * 1000;
-
-    triggerSynthBeat(t.bpm, stepIndex++);
-    beatTimer = setInterval(() => {
-      triggerSynthBeat(t.bpm, stepIndex++);
-    }, eighthMs);
-
-    progressTimer = setInterval(() => {
-      currentSec++;
-      if (currentSec >= t.duration) {
-        nextTrack();
-        return;
+    document.getElementById('avatarTriggerBtn').addEventListener('click', () => { document.getElementById('editNameInput').value = state.name; document.getElementById('editProfileModal').classList.remove('hidden'); });
+    document.getElementById('profileNameTriggerBtn').addEventListener('click', () => { document.getElementById('editNameInput').value = state.name; document.getElementById('editProfileModal').classList.remove('hidden'); });
+    document.getElementById('closeEditProfile').addEventListener('click', () => document.getElementById('editProfileModal').classList.add('hidden'));
+    document.getElementById('avatarFileInput').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { state.avatarUrl = String(r.result || ''); try { localStorage.setItem('mo_profile_avatar_url', state.avatarUrl); } catch (err) {} renderAll(); }; r.readAsDataURL(f); });
+    document.getElementById('saveProfileBtn').addEventListener('click', () => {
+      const n = document.getElementById('editNameInput').value.trim();
+      const mk = `${new Date().getFullYear()}-${new Date().getMonth() + 1}`;
+      if (n && n !== state.name) {
+        if (state.lastNameMonth === mk) { showToast('Mỗi tháng chỉ được đổi tên 1 lần'); return; }
+        state.name = n; state.lastNameMonth = mk;
+        try { localStorage.setItem('mo_profile_name', n); localStorage.setItem('mo_profile_name_last_month', mk); } catch (e) {}
       }
-      document.getElementById('time-current').textContent = formatTime(currentSec);
-      document.getElementById('player-seek').value = Math.floor((currentSec / t.duration) * 100);
-    }, 1000);
+      document.getElementById('editProfileModal').classList.add('hidden');
+      renderAll();
+      showToast('Đã lưu hồ sơ!');
+    });
 
-    syncPlayerUI();
-    startVisualizerLoop();
-  }
+    const gs = document.getElementById('genericSheet');
+    function openSheet(title, html) { document.getElementById('sheetTitle').textContent = title; document.getElementById('sheetBody').innerHTML = html; gs.classList.remove('hidden'); }
+    document.getElementById('closeGenericSheet').addEventListener('click', () => gs.classList.add('hidden'));
+    document.querySelectorAll('[data-legal]').forEach(b => b.addEventListener('click', () => {
+      const k = b.getAttribute('data-legal');
+      if (k === 'terms') openSheet('Điều khoản sử dụng', '<p>Khi sử dụng Music Official, bạn đồng ý tuân thủ quy định bản quyền và cộng đồng.</p>');
+      if (k === 'privacy') openSheet('Chính sách bảo mật', '<p>Music Official cam kết bảo vệ thông tin cá nhân và quyền riêng tư của bạn.</p>');
+      if (k === 'support') openSheet('Trung tâm hỗ trợ', '<p>Email hỗ trợ: <strong class="text-cyan-300">hauminhk4@officiail.com</strong></p>');
+    }));
+    document.getElementById('openSecurityBtn').addEventListener('click', () => openSheet('Bảo mật tài khoản', `<p>Trạng thái: <strong class="text-emerald-400">An toàn</strong></p><p>Quyền Tải nhạc lên: <strong class="${state.isOwner ? 'text-cyan-300' : 'text-slate-400'}">${state.isOwner ? 'Đang bật (Chính chủ)' : 'Đang ẩn (Người nghe)'}</strong></p>`));
+    document.getElementById('openEqBtn').addEventListener('click', () => openSheet('Bộ chỉnh âm Equalizer', `<p class="text-cyan-300">Đang dùng chế độ: ${state.eqPreset}</p><div class="grid grid-cols-5 gap-1 pt-6 pb-4 text-center">${['60Hz','230Hz','910Hz','4kHz','14kHz'].map(f => `<div class="flex flex-col items-center"><input type="range" min="0" max="100" value="70" class="eq-slider"/><span class="mt-10 text-[10px]">${f}</span></div>`).join('')}</div>`));
+    document.getElementById('openSleepBtn').addEventListener('click', () => openSheet('Hẹn giờ tắt nhạc', `<button type="button" class="w-full py-2.5 rounded-xl bg-white/10" onclick="showToast('Hẹn giờ 15 phút')">15 phút</button><button type="button" class="w-full py-2.5 rounded-xl bg-white/10" onclick="showToast('Hẹn giờ 30 phút')">30 phút</button>`));
+    document.getElementById('openQueueBtn').addEventListener('click', () => openSheet('Danh sách phát', tracks.map((x, i) => renderTrackRow(x, i)).join('')));
+    document.getElementById('notifToggleBtn').addEventListener('click', (e) => e.currentTarget.classList.toggle('active'));
+    document.getElementById('logoutBtn').addEventListener('click', () => { state.isOwner = false; try { localStorage.setItem('mo_is_owner', 'false'); } catch (e) {} document.getElementById('mainApp').classList.add('hidden'); document.getElementById('screenLogin').classList.remove('hidden'); showToast('Đã đăng xuất'); });
 
-  function stopAudio() {
-    isPlaying = false;
-    clearInterval(beatTimer);
-    clearInterval(progressTimer);
-    cancelAnimationFrame(animFrameId);
-    syncPlayerUI();
-    drawVisualizerIdle();
-    renderHomeTracks();
-    renderLibrary();
-  }
-
-  function togglePlay() {
-    if (isPlaying) stopAudio();
-    else startAudio();
-  }
-
-  function nextTrack() {
-    currentTrackIndex = (currentTrackIndex + 1) % appState.tracks.length;
-    currentSec = 0;
-    startAudio();
-  }
-
-  function prevTrack() {
-    currentTrackIndex = (currentTrackIndex - 1 + appState.tracks.length) % appState.tracks.length;
-    currentSec = 0;
-    startAudio();
-  }
-
-  function seekAudio(pctVal) {
-    const t = appState.tracks[currentTrackIndex] || appState.tracks[0];
-    currentSec = Math.floor((pctVal / 100) * t.duration);
-    document.getElementById('time-current').textContent = formatTime(currentSec);
-  }
-
-  function toggleBassBoost() {
-    bassBoost = !bassBoost;
-    const chip = document.getElementById('bass-boost-chip');
-    chip.classList.toggle('selected', bassBoost);
-    chip.textContent = bassBoost ? '🔊 Bass Boost: BẬT' : '🔊 Bass Boost: TẮT';
-    showToast(bassBoost ? '🔊 Đã bật tăng cường siêu trầm' : '🔇 Đã tắt Bass Boost');
-  }
-
-  // 60fps Canvas Spectrum Visualizer
-  function startVisualizerLoop() {
-    const canvas = document.getElementById('visualizer-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const bars = 36;
-
-    function frame() {
-      if (!isPlaying) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const barW = (canvas.width / bars) - 3;
-      const t = performance.now() * 0.006;
-
+    function drawViz(id, bars) {
+      const c = document.getElementById(id); if (!c) return;
+      const ctx = c.getContext('2d'); const r = c.getBoundingClientRect();
+      if (!r.width) return;
+      c.width = r.width; c.height = r.height;
+      ctx.clearRect(0, 0, c.width, c.height);
+      const w = c.width / bars;
       for (let i = 0; i < bars; i++) {
-        const wave = Math.abs(Math.sin(t + i * 0.35) * Math.cos(t * 0.7 - i * 0.2));
-        const h = Math.max(6, wave * (canvas.height - 10));
-        const x = i * (barW + 3) + 2;
-        const y = (canvas.height - h) / 2;
-
-        const grad = ctx.createLinearGradient(0, y, 0, y + h);
-        grad.addColorStop(0, '#06b6d4');
-        grad.addColorStop(0.5, '#ec4899');
-        grad.addColorStop(1, '#8b5cf6');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.roundRect(x, y, barW, h, 3);
-        ctx.fill();
+        const h = (state.isPlaying ? (0.25 + Math.abs(Math.sin(Date.now() * 0.006 + i * 0.5)) * 0.72) : 0.18) * c.height;
+        const g = ctx.createLinearGradient(0, c.height - h, 0, c.height);
+        g.addColorStop(0, '#06b6d4'); g.addColorStop(1, '#ec4899');
+        ctx.fillStyle = g;
+        ctx.fillRect(i * w + 1, (c.height - h) / 2, Math.max(2, w - 3), h);
       }
-      animFrameId = requestAnimationFrame(frame);
     }
-    cancelAnimationFrame(animFrameId);
-    animFrameId = requestAnimationFrame(frame);
-  }
-
-  function drawVisualizerIdle() {
-    const canvas = document.getElementById('visualizer-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const bars = 36;
-    const barW = (canvas.width / bars) - 3;
-    ctx.fillStyle = 'rgba(139, 92, 246, 0.35)';
-    for (let i = 0; i < bars; i++) {
-      const h = 8 + (i % 4) * 3;
-      ctx.fillRect(i * (barW + 3) + 2, (canvas.height - h) / 2, barW, h);
-    }
-  }
-
-  // Real WAV File Generator & Downloader
-  function downloadCurrentWav() {
-    downloadTrackWav(currentTrackIndex);
-  }
-
-  function downloadTrackWav(idx) {
-    const t = appState.tracks[idx] || appState.tracks[0];
-    const sampleRate = 22050;
-    const seconds = 6;
-    const numSamples = sampleRate * seconds;
-    const buffer = new ArrayBuffer(44 + numSamples * 2);
-    const view = new DataView(buffer);
-
-    function writeStr(offset, str) {
-      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-    }
-
-    writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + numSamples * 2, true);
-    writeStr(8, 'WAVE');
-    writeStr(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeStr(36, 'data');
-    view.setUint32(40, numSamples * 2, true);
-
-    const beatInterval = 60 / (t.bpm || 135);
-    const notes = [220, 261.63, 293.66, 329.63, 392.0, 440.0];
-
-    for (let i = 0; i < numSamples; i++) {
-      const time = i / sampleRate;
-      const beatPos = time % beatInterval;
-      const kickEnv = Math.exp(-beatPos * 16);
-      const kickFreq = 45 + 95 * Math.exp(-beatPos * 28);
-      const kick = Math.sin(2 * Math.PI * kickFreq * beatPos) * kickEnv * 0.6;
-
-      const noteIdx = Math.floor(time / (beatInterval / 2)) % notes.length;
-      const lead = Math.sin(2 * Math.PI * notes[noteIdx] * time) * 0.22;
-      const sample = Math.max(-1, Math.min(1, kick + lead));
-      view.setInt16(44 + i * 2, sample * 32767, true);
-    }
-
-    const blob = new Blob([buffer], { type: 'audio/wav' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${t.title.replace(/[^a-zA-Z0-9_-]/g, '_')}_${t.bpm}BPM.wav`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showToast(`⬇️ Đã tải xuống file WAV (${t.bpm} BPM)!`);
-  }
-
-  // Pricing & Credits
-  function pickTopup(el, credits, label) {
-    document.querySelectorAll('.topup-item').forEach(x => x.classList.remove('selected'));
-    el.classList.add('selected');
-    selectedTopupCredits = credits;
-    selectedTopupLabel = label;
-  }
-
-  function selectPackage(credits, label) {
-    appState.credits += credits;
-    saveState();
-    showToast(`🎉 Đã kích hoạt ${label} (+${credits} ⚡)!`);
-    goScreen('screen-create');
-  }
-
-  function confirmTopup() {
-    appState.credits += selectedTopupCredits;
-    saveState();
-    showToast(`🎉 Thanh toán thành công ${selectedTopupLabel}!`);
-    goScreen('screen-create');
-  }
-
-  function formatTime(sec) {
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-  }
-
-  // Init
-  updateCreditDisplays();
-  syncPlayerUI();
-  analyzePromptInput();
-  if (appState.loggedIn) {
-    goScreen('screen-home');
-  }
-</script>
+    function loop() { drawViz('heroVisualizer', 16); drawViz('playerVisualizer', 28); requestAnimationFrame(loop); }
+    renderAll();
+    checkSupabaseGoogleSession();
+    loadCloudTracksFromSupabase();
+    loop();
+  </script>
 </body>
 </html>
